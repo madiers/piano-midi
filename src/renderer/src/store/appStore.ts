@@ -10,7 +10,7 @@
 import { create } from 'zustand'
 import type { AppSettings, UserProgress } from '@shared/types'
 import { DEFAULT_SETTINGS, createEmptyProgress } from '@shared/types'
-import type { AppInfo, DeepPartial, UpdateState } from '@shared/ipc'
+import type { AudioManifest, AppInfo, DeepPartial, UpdateState } from '@shared/ipc'
 import { MidiEngine } from '../midi/MidiEngine'
 import type { MidiDeviceInfo, MidiEvent, MidiStatus } from '../midi/types'
 import { AudioEngine, type AudioEngineStatus } from '../audio/AudioEngine'
@@ -45,6 +45,10 @@ interface AppState {
   updateState: UpdateState | null
 
   bootstrapped: boolean
+  saveError: string | null
+  virtualKey: (note: number, down: boolean, source?: string) => void
+  releaseVirtual: () => void
+  silence: () => void
 
   // Actions
   bootstrap: () => Promise<void>
@@ -70,6 +74,48 @@ const midiTaps = new Set<MidiTap>()
 export const useAppStore = create<AppState>((set, get) => {
   const midi = new MidiEngine()
   const audio = new AudioEngine()
+  let starting = false
+  let manifest: AudioManifest | null = null
+  const heldBy = new Map<string, number>()
+  const virtual = new Map<string, number>()
+  let loadId = 0
+
+  const loadSound = async (settings: AppSettings['audio']): Promise<void> => {
+    const id = ++loadId
+    set({ audioStatus: 'loading', audioProgress: null, audioError: null })
+    await audio.loadSamples(manifest, get().appInfo!.audioBaseUrl, settings, progress => {
+      if (progress.loaded % 4 === 0) set({ audioProgress: progress })
+    })
+    if (loadId === id) set({
+      audioStatus: audio.getStatus(), audioError: audio.getError(), audioProgress: null
+    })
+  }
+
+  function dispatch(event: MidiEvent): void {
+    if (event.type === 'noteon' || event.type === 'noteoff') {
+      const id = JSON.stringify([event.deviceId, event.channel, event.rawNote])
+      const held = new Map(get().heldNotes)
+      if (event.type === 'noteon') {
+        heldBy.set(id, event.note)
+        audio.noteOn(event.note, event.velocity)
+        held.set(event.note, event.velocity)
+        set({ heldNotes: held, lastNote: { midi: event.note, velocity: event.velocity } })
+      } else {
+        if (!heldBy.delete(id)) return
+        if (![...heldBy.values()].includes(event.note)) {
+          audio.noteOff(event.note, get().settings.audio.keyRelease)
+          held.delete(event.note)
+          set({ heldNotes: held })
+        }
+      }
+    } else if (event.type === 'sustain') {
+      audio.setSustain(event.down)
+      set({ sustainDown: event.down })
+    } else if (event.type === 'cc' && [120, 123].includes(event.controller)) {
+      get().silence()
+    }
+    for (const tap of midiTaps) tap(event)
+  }
 
   return {
     midi,
@@ -93,11 +139,34 @@ export const useAppStore = create<AppState>((set, get) => {
     updateState: null,
 
     bootstrapped: false,
+    saveError: null,
+
+    virtualKey(note, down, source = 'pointer') {
+      const deviceId = 'screen-' + source
+      const key = source + ':' + note
+      if (down === virtual.has(key)) return
+      if (down) virtual.set(key, note)
+      else virtual.delete(key)
+      const common = { note, rawNote: note, channel: 0, time: performance.now(), deviceId }
+      dispatch(down ? { ...common, type: 'noteon', velocity: 86 } : { ...common, type: 'noteoff' })
+    },
+
+    releaseVirtual() {
+      for (const [key, note] of virtual) get().virtualKey(note, false, key.split(':')[0])
+    },
+
+    silence() {
+      heldBy.clear()
+      virtual.clear()
+      audio.allNotesOff()
+      set({ heldNotes: new Map(), sustainDown: false, lastNote: null })
+    },
 
     async bootstrap() {
-      if (get().bootstrapped) return
+      if (starting || get().bootstrapped) return
+      starting = true
 
-      const [settings, progress, appInfo, manifest] = await Promise.all([
+      const [settings, progress, appInfo, pack] = await Promise.all([
         window.api.getSettings(),
         window.api.getProgress(),
         window.api.getAppInfo(),
@@ -109,61 +178,23 @@ export const useAppStore = create<AppState>((set, get) => {
       // ---- audio ----
       audio.setMasterVolume(settings.audio.masterVolume)
       audio.setMetronomeVolume(settings.audio.metronomeVolume)
-      set({ audioStatus: 'loading' })
-
-      void audio
-        .loadSamples(
-          settings.audio.engine === 'synth' ? null : manifest,
-          appInfo.audioBaseUrl,
-          settings.audio.sampleTailSeconds,
-          (p) => set({ audioProgress: p })
-        )
-        .then(() => {
-          set({
-            audioStatus: audio.getStatus(),
-            audioError: audio.getError(),
-            audioProgress: null
-          })
-        })
+      manifest = pack
+      audio.setColor(settings.audio.tone, settings.audio.room)
+      void loadSound(settings.audio)
+      window.addEventListener('blur', () => get().releaseVirtual())
 
       // ---- midi ----
       midi.setTranspose(settings.midi.transpose)
 
       midi.onStatus((status, detail) => set({ midiStatus: status, midiStatusDetail: detail }))
 
-      midi.onDevices((devices) =>
-        set({ devices, activeDeviceId: midi.getActiveDeviceId() })
-      )
-
-      midi.onEvent((event) => {
-        // Keep this handler cheap: it runs on the renderer main thread, the
-        // same one drawing the falling notes.
-        switch (event.type) {
-          case 'noteon': {
-            audio.noteOn(event.note, event.velocity)
-            const held = new Map(get().heldNotes)
-            held.set(event.note, event.velocity)
-            set({ heldNotes: held, lastNote: { midi: event.note, velocity: event.velocity } })
-            break
-          }
-          case 'noteoff': {
-            audio.noteOff(event.note)
-            const held = new Map(get().heldNotes)
-            held.delete(event.note)
-            set({ heldNotes: held })
-            break
-          }
-          case 'sustain': {
-            audio.setSustain(event.down)
-            set({ sustainDown: event.down })
-            break
-          }
-          default:
-            break
-        }
-
-        for (const tap of midiTaps) tap(event)
+      midi.onDevices((devices) => {
+        const activeDeviceId = midi.getActiveDeviceId()
+        if (activeDeviceId !== get().activeDeviceId) get().silence()
+        set({ devices, activeDeviceId })
       })
+
+      midi.onEvent(dispatch)
 
       if (settings.midi.preferredDeviceId) {
         midi.selectDevice(settings.midi.preferredDeviceId)
@@ -184,30 +215,53 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     setTranspose(semitones) {
-      get().midi.setTranspose(semitones)
       void get().updateSettings({ midi: { transpose: semitones } })
     },
 
     async updateSettings(patch) {
-      const settings = await window.api.setSettings(patch)
-      set({ settings })
-
-      const { audio: audioEngine, midi: midiEngine } = get()
-      audioEngine.setMasterVolume(settings.audio.masterVolume)
-      audioEngine.setMetronomeVolume(settings.audio.metronomeVolume)
-      audioEngine.setSampleTailSeconds(settings.audio.sampleTailSeconds)
-      midiEngine.setTranspose(settings.midi.transpose)
+      if (patch.midi?.transpose !== undefined) {
+        patch = { ...patch, midi: { ...patch.midi, transpose: Math.max(-48, Math.min(48, patch.midi.transpose)) } }
+      }
+      try {
+        const settings = await window.api.setSettings(patch)
+        const prev = get().settings
+        set({ settings, saveError: null })
+        if (prev.midi.transpose !== settings.midi.transpose) {
+          get().silence()
+          midi.setTranspose(settings.midi.transpose)
+        }
+        const next = settings.audio
+        audio.setMasterVolume(next.masterVolume)
+        audio.setMetronomeVolume(next.metronomeVolume)
+        audio.setColor(next.tone, next.room)
+        if (next.engine !== prev.audio.engine || next.instrument !== prev.audio.instrument ||
+            next.sampleTailSeconds !== prev.audio.sampleTailSeconds) void loadSound(next)
+      } catch {
+        set({ saveError: 'Settings could not be saved. Check available disk space and try again.' })
+      }
     },
 
     async saveProgress(update) {
-      const next = typeof update === 'function' ? update(get().progress) : update
-      const saved = await window.api.setProgress(next)
-      set({ progress: saved })
+      const previous = get().progress
+      const next = typeof update === 'function' ? update(previous) : update
+      if (next === previous) return
+      // A second completion may arrive before the first IPC response.
+      set({ progress: next })
+      try {
+        await window.api.setProgress(next)
+        if (get().progress === next) set({ saveError: null })
+      } catch {
+        set({ saveError: 'Practice progress is only in memory. Check available disk space.' })
+      }
     },
 
     async resetProgress() {
-      const fresh = await window.api.resetProgress()
-      set({ progress: fresh })
+      try {
+        const fresh = await window.api.resetProgress()
+        set({ progress: fresh, saveError: null })
+      } catch {
+        set({ saveError: 'Could not reset your progress.' })
+      }
     },
 
     addMidiTap(tap) {

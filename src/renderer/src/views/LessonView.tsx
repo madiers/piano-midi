@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Lesson, Phrase, TempoStep } from '@shared/types'
 import { ANCHORS } from '@shared/types'
+import { useTypingPiano } from '../components/useTypingPiano'
 import { useAppStore } from '../store/appStore'
 import { PianoKeyboard, type KeyMark } from '../components/PianoKeyboard'
 import { StaffView } from '../components/StaffView'
@@ -13,10 +14,14 @@ import { DrillPanel } from './DrillPanel'
 import { CalibrationLessonPanel } from './CalibrationLessonPanel'
 import { isDrillExercise } from '../lessons/exerciseKinds'
 import { useExerciseRunner } from '../lessons/useExerciseRunner'
-import { generatePhrase, generateRhythm, phraseFromNotes, randomSeed } from '../lessons/generator'
-import { scaleNotes, LH_MAJOR_SCALE_FINGERING, RH_MAJOR_SCALE_FINGERING } from '../music/scales'
+import { generatePhrase, generateRhythm, randomSeed } from '../lessons/generator'
+import { scalePhrase } from '../lessons/scalePhrase'
 import { nextLesson } from '../lessons/curriculum'
 import type { PerformanceResult } from '../lessons/PerformanceGrader'
+import { EXAMPLES } from '../lessons/curriculum/examples'
+import { reviewBar, roundProgress } from '../lessons/practiceGuide'
+import { useGuide } from '../lessons/useGuide'
+import { ListenButton, PracticeGuide } from '../components/PracticeGuide'
 import { recordPractice } from '../lessons/practiceStats'
 
 export interface LessonViewProps {
@@ -37,18 +42,8 @@ function buildPhrase(lesson: Lesson, seed: number): Phrase | null {
       return generateRhythm(exercise.generator, seed)
     case 'playAlong':
       return exercise.phrase
-    case 'scaleRun': {
-      const notes = scaleNotes(exercise.tonicMidi, exercise.scaleType, exercise.octaves)
-      const hand = exercise.hands === 'left' ? 'left' : 'right'
-      const fingering =
-        hand === 'right' ? [...RH_MAJOR_SCALE_FINGERING] : [...LH_MAJOR_SCALE_FINGERING]
-      return phraseFromNotes(notes, {
-        tempoBpm: exercise.tempoBpm,
-        hand,
-        durationBeats: 1,
-        fingers: fingering
-      })
-    }
+    case 'scaleRun':
+      return scalePhrase(exercise)
     default:
       return null
   }
@@ -57,7 +52,15 @@ function buildPhrase(lesson: Lesson, seed: number): Phrase | null {
 export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): React.JSX.Element {
   const settings = useAppStore((s) => s.settings)
   const held = useAppStore((s) => s.heldNotes)
-  const audio = useAppStore((s) => s.audio)
+  const virtualKey = useAppStore(s => s.virtualKey)
+  const record = useAppStore(s => s.progress.lessons[lesson.id])
+  const completed = record?.completed
+  const rounds = lesson.exercise?.rounds ?? 1
+  const round = Math.min(rounds, (record?.passedRounds ?? 0) + 1)
+  const assessment = lesson.kind === 'assess'
+  const fromMemory = lesson.id === 'u15.3'
+  const device = useAppStore(s => s.activeDeviceId)
+  const devices = useAppStore(s => s.devices)
   const saveProgress = useAppStore((s) => s.saveProgress)
   const updateSettings = useAppStore((s) => s.updateSettings)
 
@@ -71,6 +74,7 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
 
   const phrase = useMemo(() => buildPhrase(lesson, seed), [lesson, seed])
   const tempo: TempoStep = settings.practice.tempoStep
+  const resultTempo = useRef(tempo)
 
   // What the keyboard and falling-note lane DISPLAY. This is the whole anchor,
   // not the lesson's requiredRange: requiredRange says which notes the exercise
@@ -79,6 +83,8 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
   const displayRange: [number, number] = lesson.anchor
     ? [ANCHORS[lesson.anchor].low, ANCHORS[lesson.anchor].high]
     : [48, 72]
+
+  const shortcuts = useTypingPiano(displayRange[0])
 
   const recordResult = useCallback(
     (result: PerformanceResult) => {
@@ -98,8 +104,8 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
             bestScore: Math.max(existing?.bestScore ?? 0, result.final),
             bestPitchAccuracy: Math.max(existing?.bestPitchAccuracy ?? 0, result.pitchAccuracy),
             attempts: (existing?.attempts ?? 0) + 1,
-            bestTempoPercent: Math.max(existing?.bestTempoPercent ?? 0, tempoPercent),
-            completed: existing?.completed || passed,
+            bestTempoPercent: Math.max(existing?.bestTempoPercent ?? 0, passed ? tempoPercent : 0),
+            ...roundProgress(existing, rounds, passed),
             lastPlayedAt: new Date().toISOString()
           }
         },
@@ -111,7 +117,7 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
         }
       })
     },
-    [lesson, saveProgress, tempo]
+    [lesson, rounds, saveProgress, tempo]
   )
 
   const runner = useExerciseRunner({
@@ -125,29 +131,16 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
     onComplete: recordResult
   })
 
-  // A concept lesson is complete once it has been read.
+  const guideExample = useMemo(() => {
+    if (lesson.kind === 'concept') return EXAMPLES[lesson.id]
+    if (runner.result && phrase) return reviewBar(phrase, runner.outcomes) ?? undefined
+    return undefined
+  }, [lesson, runner.result, runner.outcomes, phrase])
+  const guide = useGuide(guideExample, phrase, runner.effectiveBpm)
+  const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (lesson.kind !== 'concept') return
-    void saveProgress((previous) => {
-      if (previous.lessons[lesson.id]?.completed) return previous
-      return {
-        ...previous,
-        lessons: {
-          ...previous.lessons,
-          [lesson.id]: {
-            lessonId: lesson.id,
-            stars: 0,
-            bestScore: 0,
-            bestPitchAccuracy: 0,
-            attempts: 1,
-            bestTempoPercent: 0,
-            completed: true,
-            lastPlayedAt: new Date().toISOString()
-          }
-        }
-      }
-    })
-  }, [lesson.id, lesson.kind, saveProgress])
+    if (started || runner.result) scroller.current?.scrollTo({ top: 0 })
+  }, [started, runner.result])
 
   /** Drills score as a simple proportion correct; there is no timing to grade. */
   const recordDrillResult = useCallback(
@@ -203,37 +196,74 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
     })
   }, [lesson.id, saveProgress])
 
+  // Starting over discards the unfinished attempt and keeps the same score.
+  // A completed sight-reading retry below gets new music.
+  const startAttempt = () => {
+    if (started) runner.reset()
+    openedAt.current = performance.now()
+    resultTempo.current = tempo
+    setStarted(true)
+    runner.start()
+    scroller.current?.scrollTo({ top: 0 })
+  }
+
   const retry = useCallback(() => {
+    guide.stop()
+    openedAt.current = performance.now()
     setSeed(randomSeed())
     runner.reset()
     setStarted(false)
-  }, [runner])
+  }, [runner, guide.stop])
 
   const marks = useMemo(() => {
     const map = new Map<number, KeyMark>()
-    if (!phrase || !runner.currentNoteId) return map
-    const note = phrase.notes.find((n) => n.id === runner.currentNoteId)
-    for (const midi of note?.midi ?? []) map.set(midi, 'target')
+    if (guideExample || guide.playing) {
+      for (const midi of guide.targets) map.set(midi, 'target')
+    } else if (!assessment && runner.currentNoteId && !runner.result && lesson.exercise?.kind !== 'rhythmTap') {
+      for (const midi of runner.pendingKeys) map.set(midi, 'target')
+    }
     return map
-  }, [phrase, runner.currentNoteId])
+  }, [runner.currentNoteId, runner.pendingKeys, runner.result, guideExample, guide.playing, guide.targets, lesson, assessment])
 
   const fingers = useMemo(() => {
     const map = new Map<number, number>()
-    if (!phrase || !settings.practice.showFingerNumbers) return map
+    if (!phrase || assessment || !settings.practice.showFingerNumbers) return map
     for (const note of phrase.notes) {
       note.fingers?.forEach((finger, index) => {
         const midi = note.midi[index]
         if (midi !== undefined && finger) map.set(midi, finger)
       })
     }
+    const beat = phrase.notes.find(note => note.id === runner.currentNoteId)?.startBeats
+    for (const note of phrase.notes.filter(n => n.startBeats === (beat ?? 0))) {
+      note.fingers?.forEach((finger, i) => {
+        if (finger && note.midi[i] !== undefined) map.set(note.midi[i]!, finger)
+      })
+    }
+    if (guideExample) map.clear()
     return map
-  }, [phrase, settings.practice.showFingerNumbers])
+  }, [phrase, settings.practice.showFingerNumbers, runner.currentNoteId, assessment, guideExample])
 
   // Units 3 and 4 precede the staff, so they show finger numbers instead.
   const preStaff = lesson.exercise?.kind === 'sightRead' && lesson.exercise.preStaff === true
 
+  // Keep the active system visible above the keys without requiring scrolling.
+  const currentBeat = phrase?.notes.find(n => n.id === runner.currentNoteId)?.startBeats ?? 0
+  const pageSize = 4
+  const firstBar = phrase ? Math.floor(currentBeat / (phrase.timeSignature[0] * pageSize)) * pageSize : 0
+  const visiblePhrase = useMemo(() => {
+    if (!phrase || !started || phrase.bars <= pageSize) return phrase
+    const start = firstBar * phrase.timeSignature[0]
+    const end = start + pageSize * phrase.timeSignature[0]
+    return { ...phrase, bars: Math.min(pageSize, phrase.bars - firstBar),
+      notes: phrase.notes.filter(n => n.startBeats >= start && n.startBeats < end)
+        .map(n => ({ ...n, startBeats: n.startBeats - start })) }
+  }, [firstBar, phrase, started, pageSize])
+
   const next = nextLesson(lesson.id)
   const showFalling =
+    !assessment &&
+    tempo !== 'wait' &&
     settings.practice.showFallingNotes &&
     !preStaff &&
     !(lesson.exercise?.kind === 'sightRead' && lesson.exercise.staffOnly)
@@ -254,6 +284,9 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
           </p>
         </div>
 
+        {lesson.unitId === 'u0' && <span className="ml-auto max-w-56 truncate text-xs text-ink-300">
+          {devices.find(d => d.id === device)?.name ?? 'On-screen keyboard'}
+        </span>}
         {/* Tempo only applies to timed performances. Drills, calibration steps
             and the sandbox have no beat, so the control would be meaningless. */}
         {lesson.exercise &&
@@ -265,6 +298,8 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
             {(['wait', 60, 80, 100] as TempoStep[]).map((step) => (
               <button
                 key={String(step)}
+                disabled={guide.playing || (started && !runner.result)}
+                aria-pressed={tempo === step}
                 onClick={() => void updateSettings({ practice: { tempoStep: step } })}
                 className={`rounded px-2 py-1 text-xs ${
                   tempo === step
@@ -279,23 +314,29 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto">
+      <div ref={scroller} className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl px-8 py-6">
-          {lesson.anchor && <AnchorCheck anchor={lesson.anchor} />}
+          {!started && lesson.anchor && <AnchorCheck anchor={lesson.anchor} />}
 
-          {lesson.blocks.length > 0 && <ConceptBlocks blocks={lesson.blocks} />}
+          {!started && lesson.blocks.length > 0 && <ConceptBlocks blocks={lesson.blocks} />}
 
           {runner.result && (
             <ResultPanel
               result={runner.result}
               lesson={lesson}
-              tempo={tempo}
+              tempo={resultTempo.current}
               onRetry={retry}
-              onNext={next ? () => onAdvance(next.id) : undefined}
+              nextRound={!completed && rounds > 1 ? round : undefined}
+              onNext={next && completed ? () => onAdvance(next.id) : undefined}
             />
           )}
 
-          {lesson.exercise?.kind === 'calibration' && (
+          {guideExample && <PracticeGuide example={guideExample} guide={guide} />}
+
+          {lesson.exercise?.kind === 'calibration' && !device && (
+            <p className="mt-4 text-sm text-ink-200">Connect a MIDI device to calibrate it, or use the on-screen keyboard and set up MIDI later in Settings.</p>
+          )}
+          {lesson.exercise?.kind === 'calibration' && device && (
             <CalibrationLessonPanel exercise={lesson.exercise} onComplete={markComplete} />
           )}
 
@@ -315,45 +356,59 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
             />
           )}
 
-          {phrase && !runner.result && (
+          {phrase && visiblePhrase && !runner.result && (
             <section className="mt-6 rounded-xl border border-ink-700 bg-ink-850 p-5">
-              {runner.phase === 'counting-in' && (
-                <p className="mb-3 text-center text-3xl font-bold text-brand-400">
-                  {runner.countInBeat}
-                </p>
-              )}
+              <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+                {!started ? <>
+                  {!assessment && <ListenButton guide={guide} />}
+                  {rounds > 1 && !completed && <strong>Round {round} of {rounds}</strong>}
+                  <span className="mr-auto text-xs text-ink-300">
+                    Goal {Math.round(lesson.mastery.minScore * 100)}%
+                    {lesson.mastery.minTempoPercent > 0 && ' at ' + lesson.mastery.minTempoPercent + '% tempo or faster'}
+                  </span>
 
-              {preStaff ? (
+                <button
+                  onClick={startAttempt}
+                  disabled={guide.playing}
+                  className="rounded-lg bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-500"
+                >
+                  {tempo === 'wait'
+                    ? 'Start — play each note when you are ready'
+                    : `Start at ${runner.effectiveBpm.toFixed(0)} BPM`}
+                </button>
+                </> : <>
+                  <strong role="status">{runner.phase === 'counting-in' ? 'Count in · ' + runner.countInBeat :
+                    tempo === 'wait' ? 'At your pace' : Math.round(runner.effectiveBpm) + ' BPM'}</strong>
+                  {phrase.bars > pageSize && <span className="text-xs text-ink-300">Bars {firstBar + 1}–{firstBar + visiblePhrase.bars} of {phrase.bars}</span>}
+                  <span className="mr-auto text-ink-300">{runner.hint}</span>
+                  <button className="minor" onClick={startAttempt}>Start over</button>
+                  <button className="minor" onClick={() => { runner.reset(); setStarted(false) }}>Stop</button>
+                </>}
+              </div>
+              {!started && tempo === 'wait' && lesson.mastery.minTempoPercent > 0 &&
+                <p className="mb-3 text-xs text-ink-300">Wait mode is for practice. Choose {lesson.mastery.minTempoPercent}% or higher to complete the lesson.</p>}
+
+              {fromMemory ? (
+                <p className="py-6 text-center">Play C major from memory. Start on C3 and C4 together, then climb one octave in quarter notes.</p>
+              ) : preStaff ? (
                 <PreStaffView
-                  phrase={phrase}
+                  firstBar={firstBar}
+                  phrase={visiblePhrase}
                   outcomes={runner.outcomes}
                   currentNoteId={runner.currentNoteId}
                   className="rounded-lg border border-ink-700 bg-ink-900 p-4"
                 />
               ) : (
                 <StaffView
-                  phrase={phrase}
+                  phrase={visiblePhrase}
                   outcomes={runner.outcomes}
                   currentNoteId={runner.currentNoteId}
-                  showFingers={settings.practice.showFingerNumbers}
+                  showFingers={!assessment && settings.practice.showFingerNumbers}
                   width={760}
                   className="overflow-x-auto rounded-lg bg-ink-100 p-2"
                 />
               )}
 
-              {!started && (
-                <button
-                  onClick={() => {
-                    setStarted(true)
-                    runner.start()
-                  }}
-                  className="mt-4 w-full rounded-lg bg-brand-600 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-500"
-                >
-                  {tempo === 'wait'
-                    ? 'Start — play each note when you are ready'
-                    : `Start at ${runner.effectiveBpm.toFixed(0)} BPM`}
-                </button>
-              )}
             </section>
           )}
 
@@ -364,21 +419,23 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
             Unit 0 calibration steps.
           */}
           {(lesson.kind === 'concept' ||
-            isDrillExercise(lesson.exercise) ||
+            (isDrillExercise(lesson.exercise) && completed) ||
             lesson.exercise?.kind === 'calibration' ||
             lesson.exercise?.kind === 'freePlay') && (
             <div className="mt-8 flex justify-end">
-              {next && (
+              {next ? (
                 <button
                   onClick={() => {
-                    if (lesson.exercise?.kind === 'freePlay') markComplete()
+                    if (lesson.kind === 'concept' || lesson.exercise?.kind === 'freePlay' || lesson.exercise?.kind === 'calibration') markComplete()
                     onAdvance(next.id)
                   }}
                   className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-500"
                 >
-                  Continue →
+                  {lesson.exercise?.kind === 'calibration' && !completed
+                    ? device ? 'Skip setup step' : 'Use on-screen keys instead'
+                    : 'Continue →'}
                 </button>
-              )}
+              ) : <button className="primary" onClick={() => { markComplete(); onExit() }}>Finish course</button>}
             </div>
           )}
         </div>
@@ -400,15 +457,14 @@ export function LessonView({ lesson, onExit, onAdvance }: LessonViewProps): Reac
           low={displayRange[0]}
           high={displayRange[1]}
           held={held}
+          className="lesson-keys"
+          shortcuts={!device && !assessment ? shortcuts : undefined}
           marks={marks}
           fingers={fingers}
           showNames={settings.practice.showNoteNames}
           height={140}
-          onKeyDown={(midi) => {
-            void audio.resume()
-            audio.noteOn(midi, 90)
-          }}
-          onKeyUp={(midi) => audio.noteOff(midi)}
+          onKeyDown={midi => virtualKey(midi, true)}
+          onKeyUp={midi => virtualKey(midi, false)}
         />
       </footer>
     </div>

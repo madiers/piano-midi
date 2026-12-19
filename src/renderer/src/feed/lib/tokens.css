@@ -1,0 +1,290 @@
+/*
+ * Feed Supplies tokens.
+ *
+ * Every component reads these custom properties and nothing else, so one
+ * override here re-skins the whole set. Light is the default; dark follows the
+ * OS unless the app picks a theme: data-theme="light" / "dark" on any element,
+ * or shadcn's (next-themes') class: .dark on any element, .light on <html>.
+ *
+ * Motion has its own tokens on purpose: durations and curves are part of the
+ * design, not magic numbers inside components. lib/motion.ts mirrors them.
+ */
+
+:root {
+  /* Type */
+  --fs-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fs-font-serif: ui-serif, "New York", Georgia, serif;
+  --fs-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Motion: curves */
+  --fs-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --fs-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --fs-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --fs-ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.077 24.5%, 1.072 27.2%, 1.025 34.6%, 1.006 39.5%, 0.997 46.5%, 1);
+
+  /* Motion: the spring presets from motion.ts as a duration plus a linear()
+     curve (Motion's own spring().toString()), for CSS transitions that should
+     feel like their JS twins: transition: transform var(--fs-spring-snappy). */
+  --fs-spring-snappy: 450ms linear(0, 0.1959, 0.4793, 0.6917, 0.8258, 0.9041, 0.9481, 0.9722, 0.9852, 0.9921, 0.9958, 0.9978, 0.9988, 0.9994, 1);
+  --fs-spring-soft: 500ms linear(0, 0.1132, 0.3202, 0.5184, 0.6758, 0.7897, 0.8674, 0.9184, 0.9508, 0.9708, 0.983, 0.9903, 0.9945, 0.997, 0.9984, 0.9991, 1);
+  --fs-spring-layout: 500ms linear(0, 0.1365, 0.3711, 0.5807, 0.7357, 0.84, 0.9061, 0.9463, 0.97, 0.9835, 0.9912, 0.9953, 0.9976, 0.9988, 0.9994, 1, 1);
+  --fs-spring-gentle: 700ms linear(0, 0.0756, 0.2285, 0.3929, 0.5404, 0.6615, 0.7558, 0.8267, 0.8786, 0.9159, 0.9423, 0.9607, 0.9735, 0.9822, 0.9881, 0.9921, 0.9948, 0.9966, 0.9978, 0.9985, 0.9991, 1, 1);
+  --fs-spring-bouncy: 500ms linear(0, 0.1889, 0.5485, 0.8672, 1.0602, 1.1299, 1.1189, 1.0739, 1.0282, 0.9975, 0.984, 0.9831, 0.9883, 0.9947, 0.9994, 1.0018, 1);
+
+  /* Motion: durations */
+  --fs-dur-instant: 90ms;
+  --fs-dur-quick: 160ms;
+  --fs-dur-base: 240ms;
+  --fs-dur-slow: 420ms;
+  /* For opacity and colour only. Unlike the others it survives the OS
+     reduced-motion setting, so things fade instead of popping (reducedFade). */
+  --fs-dur-fade: 160ms;
+
+  /* Motion: choreography (staggerGap, staggerBudget, exitRatio, contentDelay).
+     A stagger spreads start times but fits a budget, so 30 items arrive as
+     fast as 5. Give each item --i (its index) and the list --n (the count):
+       transition-delay: calc(var(--i) * min(var(--fs-stagger-item), var(--fs-stagger-max) / max(var(--n) - 1, 1)));
+     Exits: calc(var(--fs-dur-base) * var(--fs-exit-ratio)). */
+  --fs-stagger-item: 40ms;
+  --fs-stagger-word: 30ms;
+  --fs-stagger-letter: 18ms;
+  --fs-stagger-max: 150ms;
+  --fs-stagger-max-text: 300ms;
+  --fs-exit-ratio: 0.7;
+  --fs-delay-content: 100ms;
+
+  /* Shape */
+  --fs-r-xs: 6px;
+  --fs-r-sm: 10px;
+  --fs-r-md: 14px;
+  --fs-r-lg: 20px;
+  --fs-r-xl: 28px;
+  --fs-r-pill: 999px;
+
+  /* Touch: the smallest hit area for a control. 24px meets WCAG 2.5.8; under a
+     coarse pointer it grows to 44px (Apple's minimum). A control drawn smaller
+     keeps its look and grows an invisible hit area instead:
+       .x { position: relative; }
+       .x::after { content: ""; position: absolute; inset: min(0px, calc((100% - var(--fs-hit-target)) / 2)); } */
+  --fs-hit-target: 24px;
+
+  /* Colour: light */
+  --fs-bg: #f4f4f1;
+  --fs-surface: #ffffff;
+  --fs-elevated: #ffffff;
+  --fs-sunken: #e6e6e0;
+  --fs-fg: #111110;
+  --fs-fg-muted: #5e5e58;
+  --fs-fg-subtle: #87877f;
+  --fs-line: rgb(17 17 16 / 0.1);
+  --fs-line-strong: rgb(17 17 16 / 0.2);
+
+  --fs-accent: #111110;
+  --fs-accent-fg: #fafaf8;
+  --fs-accent-ink: #111110;
+  --fs-danger: #e5484d;
+  --fs-warning: #f0a020;
+  --fs-success: #30a46c;
+  --fs-info: #0090ff;
+
+  /* Keyboard focus: a neutral ring with at least 3:1 contrast against bg,
+     surface, sunken and the accent fill. */
+  --fs-focus: #76766f;
+
+  --fs-glass: rgb(255 255 255 / 0.72);
+  --fs-glass-strong: rgb(255 255 255 / 0.9);
+  --fs-glass-line: rgb(17 17 16 / 0.08);
+  --fs-glass-edge: rgb(17 17 16 / 0.08);
+
+  --fs-glass-blur: 18px;
+
+  /* The dimmed page behind a modal sheet, dialog or command bar. */
+  --fs-scrim: rgb(17 17 16 / 0.25);
+
+  --fs-tooltip-bg: #111110;
+  --fs-tooltip-fg: #fafaf8;
+  --fs-tooltip-dim: rgb(250 250 248 / 0.55);
+
+  --fs-shadow-sm: 0 1px 2px rgb(17 17 16 / 0.07), 0 0 0 0.5px rgb(17 17 16 / 0.08);
+  --fs-shadow-md: 0 6px 16px -6px rgb(17 17 16 / 0.16), 0 0 0 0.5px rgb(17 17 16 / 0.09);
+  --fs-shadow-lg: 0 24px 48px -16px rgb(17 17 16 / 0.24), 0 0 0 0.5px rgb(17 17 16 / 0.1);
+  --fs-shadow-pop: 0 12px 32px -8px rgb(17 17 16 / 0.28), 0 0 0 0.5px rgb(17 17 16 / 0.1);
+
+  color-scheme: light;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --fs-hit-target: 44px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.light) {
+    --fs-bg: #111113;
+    --fs-surface: #232327;
+    --fs-elevated: #2b2b30;
+    --fs-sunken: #1c1c1f;
+    --fs-fg: #f2f2ef;
+    --fs-fg-muted: #a9a9a3;
+    --fs-fg-subtle: #7d7d77;
+    --fs-line: rgb(255 255 255 / 0.09);
+    --fs-line-strong: rgb(255 255 255 / 0.17);
+    --fs-accent: #f2f2ef;
+    --fs-accent-fg: #111113;
+    --fs-accent-ink: #f2f2ef;
+    --fs-focus: #84847e;
+    --fs-glass: rgb(40 40 45 / 0.68);
+    --fs-glass-strong: rgb(40 40 45 / 0.9);
+    --fs-glass-line: rgb(255 255 255 / 0.1);
+    --fs-glass-edge: rgb(0 0 0 / 0.3);
+    --fs-scrim: rgb(0 0 0 / 0.55);
+    --fs-tooltip-bg: #f2f2ef;
+    --fs-tooltip-fg: #111113;
+    --fs-tooltip-dim: rgb(18 18 20 / 0.55);
+    --fs-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(255 255 255 / 0.08);
+    --fs-shadow-md: 0 8px 20px -8px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(255 255 255 / 0.09);
+    --fs-shadow-lg: 0 28px 56px -18px rgb(0 0 0 / 0.65), 0 0 0 0.5px rgb(255 255 255 / 0.1);
+    --fs-shadow-pop: 0 16px 40px -10px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.12);
+    color-scheme: dark;
+  }
+}
+
+/* An app's theme switch: data-theme="dark", or shadcn's .dark class, on <html>
+   or on any island. */
+[data-theme="dark"],
+.dark {
+  --fs-bg: #111113;
+  --fs-surface: #232327;
+  --fs-elevated: #2b2b30;
+  --fs-sunken: #1c1c1f;
+  --fs-fg: #f2f2ef;
+  --fs-fg-muted: #a9a9a3;
+  --fs-fg-subtle: #7d7d77;
+  --fs-line: rgb(255 255 255 / 0.09);
+  --fs-line-strong: rgb(255 255 255 / 0.17);
+  --fs-accent: #f2f2ef;
+  --fs-accent-fg: #111113;
+  --fs-accent-ink: #f2f2ef;
+  --fs-focus: #84847e;
+  --fs-glass: rgb(40 40 45 / 0.68);
+  --fs-glass-strong: rgb(40 40 45 / 0.9);
+  --fs-glass-line: rgb(255 255 255 / 0.1);
+  --fs-glass-edge: rgb(0 0 0 / 0.3);
+  --fs-scrim: rgb(0 0 0 / 0.55);
+  --fs-tooltip-bg: #f2f2ef;
+  --fs-tooltip-fg: #111113;
+  --fs-tooltip-dim: rgb(18 18 20 / 0.55);
+  --fs-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  --fs-shadow-md: 0 8px 20px -8px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(255 255 255 / 0.09);
+  --fs-shadow-lg: 0 28px 56px -18px rgb(0 0 0 / 0.65), 0 0 0 0.5px rgb(255 255 255 / 0.1);
+  --fs-shadow-pop: 0 16px 40px -10px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(255 255 255 / 0.12);
+  color-scheme: dark;
+}
+
+/* A light island inside a dark page (or on a dark OS) needs the light colours
+   re-declared, not just inherited from :root. (.light only counts on <html>,
+   where next-themes puts it; the bare class is too common to claim.) */
+[data-theme="light"] {
+  --fs-bg: #f4f4f1;
+  --fs-surface: #ffffff;
+  --fs-elevated: #ffffff;
+  --fs-sunken: #e6e6e0;
+  --fs-fg: #111110;
+  --fs-fg-muted: #5e5e58;
+  --fs-fg-subtle: #87877f;
+  --fs-line: rgb(17 17 16 / 0.1);
+  --fs-line-strong: rgb(17 17 16 / 0.2);
+  --fs-accent: #111110;
+  --fs-accent-fg: #fafaf8;
+  --fs-accent-ink: #111110;
+  --fs-focus: #76766f;
+  --fs-glass: rgb(255 255 255 / 0.72);
+  --fs-glass-strong: rgb(255 255 255 / 0.9);
+  --fs-glass-line: rgb(17 17 16 / 0.08);
+  --fs-glass-edge: rgb(17 17 16 / 0.08);
+  --fs-scrim: rgb(17 17 16 / 0.25);
+  --fs-tooltip-bg: #111110;
+  --fs-tooltip-fg: #fafaf8;
+  --fs-tooltip-dim: rgb(250 250 248 / 0.55);
+  --fs-shadow-sm: 0 1px 2px rgb(17 17 16 / 0.07), 0 0 0 0.5px rgb(17 17 16 / 0.08);
+  --fs-shadow-md: 0 6px 16px -6px rgb(17 17 16 / 0.16), 0 0 0 0.5px rgb(17 17 16 / 0.09);
+  --fs-shadow-lg: 0 24px 48px -16px rgb(17 17 16 / 0.24), 0 0 0 0.5px rgb(17 17 16 / 0.1);
+  --fs-shadow-pop: 0 12px 32px -8px rgb(17 17 16 / 0.28), 0 0 0 0.5px rgb(17 17 16 / 0.1);
+  color-scheme: light;
+}
+
+/* Keyboard focus. Declared on every theme scope so an island resolves its own
+   --fs-focus (a token built from another token is fixed where it's declared).
+   New components draw focus with the outline pair, which forced-colors mode
+   keeps; --fs-focus-ring is the box-shadow form the existing set uses (one
+   shadow, so `inset var(--fs-focus-ring)` works). Never on text inputs. */
+:root,
+[data-theme],
+.dark {
+  --fs-focus-outline: 2px solid var(--fs-focus);
+  --fs-focus-offset: 2px;
+  --fs-focus-ring: 0 0 0 2px var(--fs-focus);
+}
+
+/* Windows High Contrast and other forced-colours modes drop box-shadows, so
+   every fs- control gets a real outline in the system highlight colour. */
+@media (forced-colors: active) {
+  :is([class^="fs-"], [class*=" fs-"]):focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}
+
+/* Reduced motion: movement collapses to near-instant, staggers to nothing,
+   fades keep --fs-dur-fade. JS-driven motion checks useReducedMotion() from
+   lib/motion.ts. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --fs-dur-instant: 1ms;
+    --fs-dur-quick: 1ms;
+    --fs-dur-base: 1ms;
+    --fs-dur-slow: 1ms;
+    --fs-spring-snappy: 1ms linear;
+    --fs-spring-soft: 1ms linear;
+    --fs-spring-layout: 1ms linear;
+    --fs-spring-gentle: 1ms linear;
+    --fs-spring-bouncy: 1ms linear;
+    --fs-stagger-item: 0ms;
+    --fs-stagger-word: 0ms;
+    --fs-stagger-letter: 0ms;
+    --fs-stagger-max: 0ms;
+    --fs-stagger-max-text: 0ms;
+    --fs-delay-content: 0ms;
+  }
+}
+
+/* An app's own motion switch, <html data-motion="reduce">, which
+   prefersReducedMotion() also reads. Component CSS only knows the media query,
+   so this also settles every fs- animation and transition at once (fades
+   included). */
+:root[data-motion="reduce"] {
+  --fs-dur-instant: 1ms;
+  --fs-dur-quick: 1ms;
+  --fs-dur-base: 1ms;
+  --fs-dur-slow: 1ms;
+  --fs-spring-snappy: 1ms linear;
+  --fs-spring-soft: 1ms linear;
+  --fs-spring-layout: 1ms linear;
+  --fs-spring-gentle: 1ms linear;
+  --fs-spring-bouncy: 1ms linear;
+  --fs-stagger-item: 0ms;
+  --fs-stagger-word: 0ms;
+  --fs-stagger-letter: 0ms;
+  --fs-stagger-max: 0ms;
+  --fs-stagger-max-text: 0ms;
+  --fs-delay-content: 0ms;
+}
+:root[data-motion="reduce"] :is([class^="fs-"], [class*=" fs-"]),
+:root[data-motion="reduce"] :is([class^="fs-"], [class*=" fs-"])::before,
+:root[data-motion="reduce"] :is([class^="fs-"], [class*=" fs-"])::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}

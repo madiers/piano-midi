@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, protocol, session, shell, net } from 'electron'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
@@ -71,7 +71,7 @@ function registerAssetProtocol(): void {
     try {
       const url = new URL(request.url)
       pathname = decodeURIComponent(url.pathname)
-      if (url.hostname && url.hostname !== 'audio') {
+      if (url.hostname !== 'audio') {
         return new Response('Not found', { status: 404 })
       }
     } catch {
@@ -82,7 +82,7 @@ function registerAssetProtocol(): void {
 
     // Refuse anything that tries to climb out of the audio directory.
     const resolved = join(root, relative)
-    if (!resolved.startsWith(root)) {
+    if (!resolved.startsWith(root + sep) || !/\.(mp3|flac)$/i.test(resolved)) {
       log.warn('[asset] blocked traversal attempt:', request.url)
       return new Response('Forbidden', { status: 403 })
     }
@@ -108,11 +108,11 @@ function createWindow(): void {
     minHeight: 640,
     show: false,
     title: 'Piano MIDI',
-    backgroundColor: '#0d1117',
+    backgroundColor: '#0b0b0b',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
       // Audio must be allowed to start without a click so the first key press
@@ -134,9 +134,11 @@ function createWindow(): void {
   })
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
+
+  mainWindow.webContents.on('will-navigate', event => event.preventDefault())
 
   if (is.dev && process.env.ELECTRON_RENDERER_URL) {
     void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -201,7 +203,7 @@ function configureSession(): void {
   // A tight CSP. 'unsafe-inline' for styles is needed because Vite injects
   // style tags; scripts stay strict.
   ses.webRequest.onHeadersReceived((details, callback) => {
-    if (is.dev) return callback({ responseHeaders: details.responseHeaders })
+    if (is.dev && process.env.ELECTRON_RENDERER_URL) return callback({ responseHeaders: details.responseHeaders })
     callback({
       responseHeaders: {
         ...details.responseHeaders,

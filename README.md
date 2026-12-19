@@ -4,7 +4,7 @@
 
 # Piano MIDI
 
-**Learn piano step by step with a MIDI keyboard — offline, on your desktop.**
+**Learn piano offline with MIDI, your computer keyboard or the on-screen keys.**
 
 16 units from finding Middle C to reading both clefs, designed around a 25-key
 controller so it never asks for a note you do not have.
@@ -19,36 +19,38 @@ controller so it never asks for a note you do not have.
   running, so plugging a keyboard in mid-session just works. Manual device
   picker if you want it, and it skips software buses and controller "editor"
   ports, which carry no notes.
-- **Sounds like a piano.** Bundled Salamander Grand Piano samples, playing
-  locally with no network access at all.
-- **Teaches reading, not just pressing.** Landmark-based note reading, interval
-  shapes, rhythm as its own skill, chords and inversions, scales with the thumb
-  crossing under.
-- **Grades what you play.** Per-note timing and pitch, with feedback that says
-  *why* a note was wrong — right letter wrong octave, missed accidental,
-  neighbouring key — rather than just marking it red.
-- **Falling notes when you want them, a staff always.** Every reading lesson
-  has a staff-only graded pass, so the falling-note view can never quietly
-  replace learning to read.
-- **Free play** with live chord and interval naming, plus a metronome.
+- **Three sampled instruments.** Play a five-layer grand or either electric
+  piano. Adjust tone, room, note length and volume. [Listen to all three](docs/audit/instruments.mp3).
+- **Key release.** Ring out is the default. Lifting a key lets the recorded
+  note finish up to the sample length. For a quicker fade, choose Natural
+  or Short in Free play or Settings.
+  [Compare the three settings](docs/audit/key-release.mp3).
+- **Guided practice.** All 37 concept lessons include a playable example.
+  Listen first, try the marked keys, then replay a difficult bar slowly after
+  a graded performance. Concept practice is optional.
+- **Restart a challenge.** Use Start over to try the current passage from
+  the beginning or restart a drill at question one. Stop returns to setup.
+  Neither action scores an unfinished attempt.
+- **Reading and rhythm.** Begin with hand and finger patterns. Progress to
+  both clefs, rhythm drills, chord changes, scales and two-hand arrangements.
+  Each passed round is saved. Timed scale feedback identifies the least even step.
+- **Free play.** Play Q, E and T together for C major. The keyboard follows
+  the lesson range, so Q moves down an octave in the F major unit.
 
 ## Screens
 
-<img src="docs/screenshots/lessons.png" width="100%" alt="The lesson map: 16 units, each with its octave anchor and star progress">
+![The course and practice summary](docs/audit/after-1-course.png)
 
-*The course map. Each unit shows the octave anchor it needs and the stars earned so far.*
+![A two-hand scale with finger numbers](docs/audit/after-7-scale.png)
 
-<img src="docs/screenshots/lesson-scale.png" width="100%" alt="A scale lesson showing fingering above each note and on the keys">
+![Practising a difficult bar](docs/audit/after-10-review.png)
 
-*A scale lesson. Fingering is printed above each note and on the keys themselves — note the thumb passing under at F.*
-
-<img src="docs/screenshots/lesson-reading.png" width="100%" alt="A sight-reading lesson with the phrase wrapped over two systems">
-
-*Sight-reading. Phrases wrap onto systems like real sheet music rather than scrolling sideways.*
+See the [UX and engineering audit](docs/audit/README.md) for comparisons, checks and limitations.
 
 ## Install
 
-Download the latest build for your platform from
+For this local version, use the app in Downloads or build from this checkout.
+Previously published versions are available from
 [Releases](https://github.com/madiers/piano-midi/releases).
 
 - **macOS** — open the `.dmg` and drag the app to Applications. The build is
@@ -78,10 +80,9 @@ Download the latest build for your platform from
 ## Build from source
 
 ```bash
-git clone https://github.com/madiers/piano-midi.git
-cd piano-midi
-npm install
-npm run assets     # downloads the piano samples (~5 MB), needed once
+# From this checkout
+npm ci
+npm run assets     # downloads the piano samples (~60 MB), needed once
 npm run dev
 ```
 
@@ -131,10 +132,10 @@ SysEx data is ever delivered.
 them through the `FontFace` API with a CDN default, which in a packaged offline
 app under a strict CSP means blank staves.
 
-**Sample tails are truncated on decode.** Salamander's bass samples run 20–26
-seconds; the full set decodes to roughly 140 MB of resident audio. Trimming to
-a few seconds costs nothing audible for beginner exercises and brings it to
-about 58 MB. Adjustable in settings.
+**Sample loading.** The grand loads a middle layer across its range and
+all five layers near middle C. Other strikes load on demand in a 16-entry
+cache. Long tails fade at the selected note length. Settings shows the active
+instrument’s decoded sample count and estimated buffer size.
 
 **The music is never transposed to fit the keyboard.** Units declare an octave
 anchor and the app asks you to shift the keyboard instead. Silently moving the
@@ -151,8 +152,8 @@ are easy to get wrong:
   right hand is also in position. The course uses a voicing without the fifth.
 - Right-hand G position runs G4–D5, which is off the top. **F major is taught
   before G major**, reversing the usual order, purely because F fits.
-- No sustain pedal, so there is no pedal content. Finger legato is taught
-  explicitly instead, and graded on note overlap.
+- The exercises work without a pedal. Articulation examples demonstrate
+  connected and detached notes. Grading checks attacks and pitch.
 
 A test expands every exercise in the curriculum — generator pools across
 several seeds, all chord roots × qualities × inversions, scale runs, ear
@@ -177,7 +178,8 @@ nothing. At the other end, two onsets are heard as separate at around 40 ms, so
 
 Score is `0.65 × pitch + 0.35 × timing − extras penalty`, extras capped at
 0.15. Stars at 0.60 / 0.80 / 0.93, with three stars also requiring full tempo.
-A lesson unlocks the next at 80% score and 80% tempo.
+The lesson shows its score and tempo requirements. Wait mode counts wrong
+pitches but ignores timing. It cannot pass a timed lesson.
 
 Beginner and strict profiles scale every window by 1.5× and 0.7×. The beginner
 profile also widens the *early* side, because novices systematically anticipate
@@ -203,6 +205,14 @@ Piano samples are **Salamander Grand Piano V3** by Alexander Holm, licensed
 MIT-licensed [`@audio-samples`](https://github.com/darosh/samples-piano-mp3)
 packages by Jan Forst. No changes were made to the recordings beyond selecting
 a subset of velocity layers.
+
+[FreePats FM Piano 1](https://github.com/freepats/fm-piano1) and
+[FM Piano 2](https://github.com/freepats/fm-piano2) by Roberto are CC0.
+See [sample credits](resources/audio/ATTRIBUTION.txt).
+
+The segmented control, slider, switch and progress ring are adapted from
+[Feed Supplies](https://github.com/madiers/feed-supplies) under the
+[free components licence](resources/FEED-LICENSE.md).
 
 The curriculum's *order* of concepts follows the modern landmark/eclectic
 consensus shared by the well-known method books — which is factual and not

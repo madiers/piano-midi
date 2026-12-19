@@ -46,7 +46,9 @@ export function CalibrationLessonPanel({
               }
             })
           }
-          addMidiTap={addMidiTap}
+          addMidiTap={tap => addMidiTap(event => {
+            if (event.type === 'noteon' && !event.deviceId.startsWith('screen-')) tap({ ...event, note: event.rawNote })
+          })}
         />
       )
 
@@ -288,6 +290,7 @@ function LatencyStep({
   const errorsRef = useRef<number[]>([])
   const clickTimesRef = useRef<number[]>([])
   const runningRef = useRef(false)
+  const finishTimer = useRef<number | undefined>(undefined)
 
   const finish = useCallback(async () => {
     runningRef.current = false
@@ -342,6 +345,7 @@ function LatencyStep({
   useEffect(() => {
     return () => {
       runningRef.current = false
+      window.clearTimeout(finishTimer.current)
       audio.metronome.stop()
       audio.metronome.onTick = null
     }
@@ -366,7 +370,7 @@ function LatencyStep({
       if (beat > LATENCY_WARMUP) {
         clickTimesRef.current.push(audio.contextToPerformanceMs(tick.time))
       }
-      if (beat >= LATENCY_BEATS) setTimeout(() => void finish(), 700)
+      if (beat === LATENCY_BEATS) finishTimer.current = window.setTimeout(() => void finish(), 540)
     }
     audio.metronome.start()
   }

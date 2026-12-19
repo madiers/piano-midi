@@ -75,6 +75,7 @@ export function generatePhrase(spec: PhraseGeneratorSpec, seed: number): Phrase 
     let poolIndex = Math.floor(handPool.length / 2)
 
     for (let bar = 0; bar < spec.bars; bar++) {
+      if (spec.alternateHands && spec.hand === 'both' && (bar % 2 === 0) !== (hand === 'left')) continue
       let remaining = beatsPerBar
       let beat = bar * beatsPerBar
 

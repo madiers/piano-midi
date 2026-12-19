@@ -8,7 +8,10 @@ directories:
 
 files:
   - '!**/.vscode/*'
-  - '!src/*'
+  - '!src/**'
+  - '!docs/**'
+  - '!resources/**'
+  - '!.*.cjs'
   - '!scripts/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!electron-builder.yml'
@@ -20,12 +23,12 @@ files:
 # Piano samples live outside the asar so they stream from disk without
 # being unpacked into memory first.
 extraResources:
+  - from: resources/FEED-LICENSE.md
+    to: FEED-LICENSE.md
   - from: resources/audio
     to: audio
     filter: ['**/*']
 
-asarUnpack:
-  - resources/**
 
 # ---------------------------------------------------------------- macOS
 mac:

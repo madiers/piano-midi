@@ -15,6 +15,7 @@ export function AnchorCheck({ anchor }: { anchor: OctaveAnchor }): React.JSX.Ele
   const spec = ANCHORS[anchor]
   const calibration = useAppStore((s) => s.settings.calibration)
   const transpose = useAppStore((s) => s.settings.midi.transpose)
+  const shift = useAppStore(s => s.setTranspose)
   const addMidiTap = useAppStore((s) => s.addMidiTap)
 
   const [lowestSeen, setLowestSeen] = useState<number | null>(null)
@@ -23,7 +24,7 @@ export function AnchorCheck({ anchor }: { anchor: OctaveAnchor }): React.JSX.Ele
   useEffect(() => {
     setLowestSeen(null)
     setDismissed(false)
-  }, [anchor])
+  }, [anchor, transpose])
 
   useEffect(() => {
     return addMidiTap((event) => {
@@ -57,13 +58,18 @@ export function AnchorCheck({ anchor }: { anchor: OctaveAnchor }): React.JSX.Ele
           ? 'Your range does not quite cover this unit. You can still play, but some notes will be out of reach.'
           : `Press Octave ${octavesOff > 0 ? '+' : '−'} on your keyboard ${Math.abs(octavesOff)} time${
               Math.abs(octavesOff) === 1 ? '' : 's'
-            }, or use the octave control at the top of the window.`}
+            }, or adjust the octave here.`}
       </p>
       {lowestSeen !== null && (
         <p className="mt-2 text-xs text-ink-400">
           Lowest note played since opening this lesson: {noteName(lowestSeen)}
           {lowestSeen === spec.low && ' — that matches. You are good to go.'}
         </p>
+      )}
+      {octavesOff !== 0 && Math.abs(transpose + octavesOff * 12) <= 48 && (
+        <button className="minor mr-3 mt-3" onClick={() => shift(transpose + octavesOff * 12)}>
+          Shift {octavesOff > 0 ? '+' : ''}{octavesOff} oct.
+        </button>
       )}
       <button
         onClick={() => setDismissed(true)}

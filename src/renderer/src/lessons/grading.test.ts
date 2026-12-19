@@ -275,7 +275,8 @@ describe('PerformanceGrader', () => {
 
     grader.noteOn(62, 500000, 80) // absurdly late, still fine in wait mode
     expect(grader.isFinished).toBe(true)
-    expect(grader.complete().pitchAccuracy).toBe(1)
+    // Only the wrong pitch costs accuracy. Taking extra time is free.
+    expect(grader.complete()).toMatchObject({ pitchAccuracy: 2 / 3, timingQuality: 1 })
   })
 
   it('reports a consistent early bias so it can be coached', () => {

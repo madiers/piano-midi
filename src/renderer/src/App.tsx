@@ -1,93 +1,53 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { BookOpen, Piano, Settings2 } from 'lucide-react'
 import { useAppStore } from './store/appStore'
 import { MidiStatusBar } from './components/MidiStatusBar'
+import { SegmentedControl } from './feed/segmented-control/SegmentedControl'
 import { HomeView } from './views/HomeView'
-import { LessonView } from './views/LessonView'
 import { FreePlayView } from './views/FreePlayView'
 import { SettingsView } from './views/SettingsView'
 import { getLesson } from './lessons/curriculum'
 
-type Route =
-  | { name: 'home' }
-  | { name: 'lesson'; lessonId: string }
-  | { name: 'freeplay' }
-  | { name: 'settings' }
-
-const TABS: Array<{ id: Route['name']; label: string }> = [
-  { id: 'home', label: 'Lessons' },
-  { id: 'freeplay', label: 'Free play' },
-  { id: 'settings', label: 'Settings' }
-]
+const LessonView = lazy(() => import('./views/LessonView').then(m => ({ default: m.LessonView })))
+type Page = 'home' | 'freeplay' | 'settings'
+const tabs = [
+  { value: 'home', label: 'Lessons', icon: <BookOpen /> },
+  { value: 'freeplay', label: 'Free play', icon: <Piano /> },
+  { value: 'settings', label: 'Settings', icon: <Settings2 /> }
+] as const
 
 export default function App(): React.JSX.Element {
-  const bootstrap = useAppStore((s) => s.bootstrap)
-  const bootstrapped = useAppStore((s) => s.bootstrapped)
-  const [route, setRoute] = useState<Route>({ name: 'home' })
+  const bootstrap = useAppStore(s => s.bootstrap)
+  const ready = useAppStore(s => s.bootstrapped)
+  const error = useAppStore(s => s.saveError)
+  const [failed, setFailed] = useState(false)
+  const [page, setPage] = useState<Page>('home')
+  const [lessonId, openLesson] = useState('')
+  const lesson = getLesson(lessonId)
 
-  useEffect(() => {
-    void bootstrap()
-  }, [bootstrap])
+  useEffect(() => { void bootstrap().catch(() => setFailed(true)) }, [bootstrap])
 
-  const openLesson = useCallback((lessonId: string) => {
-    setRoute({ name: 'lesson', lessonId })
-  }, [])
+  if (failed) return <div className="grid h-full place-content-center gap-4" role="alert">
+    Could not open your practice data.
+    <button className="primary" onClick={() => location.reload()}>Try again</button>
+  </div>
+  if (!ready) return <div className="grid h-full place-items-center" role="status">Starting piano…</div>
 
-  if (!bootstrapped) {
-    return (
-      <div className="flex h-full items-center justify-center bg-ink-900">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-ink-600 border-t-brand-500" />
-          <p className="text-sm text-ink-300">Starting up…</p>
-        </div>
-      </div>
-    )
-  }
-
-  // A lesson takes over the whole window — it has its own header and keyboard.
-  if (route.name === 'lesson') {
-    const lesson = getLesson(route.lessonId)
-    if (!lesson) {
-      setRoute({ name: 'home' })
-      return <div className="h-full bg-ink-900" />
-    }
-    return (
-      <LessonView
-        key={lesson.id}
-        lesson={lesson}
-        onExit={() => setRoute({ name: 'home' })}
-        onAdvance={openLesson}
-      />
-    )
-  }
-
-  if (route.name === 'freeplay') {
-    return <FreePlayView onExit={() => setRoute({ name: 'home' })} />
-  }
-
-  return (
-    <div className="flex h-full flex-col bg-ink-900">
-      <MidiStatusBar />
-
-      <nav className="flex gap-1 border-b border-ink-700 bg-ink-850 px-6">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setRoute({ name: tab.id } as Route)}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-sm ${
-              route.name === tab.id
-                ? 'border-brand-500 font-medium text-ink-100'
-                : 'border-transparent text-ink-400 hover:text-ink-200'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
-
-      <main className="flex-1 overflow-y-auto">
-        {route.name === 'home' && <HomeView onOpenLesson={openLesson} />}
-        {route.name === 'settings' && <SettingsView />}
+  return <div className="flex h-full flex-col">
+    {error && <p role="alert" className="bg-white p-2 text-center text-sm text-black">{error}</p>}
+    {lesson ? <Suspense fallback={<p role="status" className="m-auto">Opening lesson…</p>}>
+      <LessonView key={lesson.id} lesson={lesson} onExit={() => openLesson('')} onAdvance={openLesson} />
+    </Suspense> : <>
+      <MidiStatusBar>
+        <nav className="no-drag" aria-label="Workspace">
+          <SegmentedControl<Page> aria-label="Workspace" options={[...tabs]} value={page} onValueChange={setPage} />
+        </nav>
+      </MidiStatusBar>
+      <main key={page} className="min-h-0 flex-1 overflow-y-auto">
+        {page === 'home' && <HomeView onOpenLesson={openLesson} onPlay={() => setPage('freeplay')} />}
+        {page === 'freeplay' && <FreePlayView />}
+        {page === 'settings' && <SettingsView />}
       </main>
-    </div>
-  )
+    </>}
+  </div>
 }

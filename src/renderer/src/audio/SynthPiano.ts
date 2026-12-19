@@ -1,3 +1,5 @@
+import { damp, defaultKeyRelease, type KeyRelease } from './release'
+
 /**
  * Oscillator fallback voice.
  *
@@ -10,6 +12,7 @@
 interface SynthVoice {
   oscillators: OscillatorNode[]
   gain: GainNode
+  released: boolean
 }
 
 export class SynthPiano {
@@ -28,6 +31,7 @@ export class SynthPiano {
 
   noteOn(midi: number, velocity = 80): void {
     const now = this.context.currentTime
+    this.sustained.delete(midi)
     const frequency = this.frequency(midi)
     const amplitude = Math.pow(Math.max(1, Math.min(127, velocity)) / 127, 1.6) * 0.3
 
@@ -60,7 +64,7 @@ export class SynthPiano {
       oscillators.push(osc)
     }
 
-    const voice: SynthVoice = { oscillators, gain }
+    const voice: SynthVoice = { oscillators, gain, released: false }
     const existing = this.voices.get(midi)
     if (existing) existing.push(voice)
     else this.voices.set(midi, [voice])
@@ -74,34 +78,30 @@ export class SynthPiano {
     }
   }
 
-  noteOff(midi: number): void {
+  noteOff(midi: number, mode: KeyRelease = defaultKeyRelease): void {
     if (this.sustainDown) {
       this.sustained.add(midi)
       return
     }
-    this.releaseNow(midi)
+    this.releaseNow(midi, mode)
   }
 
-  private releaseNow(midi: number): void {
+  private releaseNow(midi: number, mode: KeyRelease | 'silence'): void {
     const voices = this.voices.get(midi)
     if (!voices) return
     const now = this.context.currentTime
     for (const voice of voices) {
-      try {
-        voice.gain.gain.cancelScheduledValues(now)
-        voice.gain.gain.setValueAtTime(Math.max(voice.gain.gain.value, 0.0001), now)
-        voice.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3)
-        for (const osc of voice.oscillators) osc.stop(now + 0.32)
-      } catch {
-        // already stopped
-      }
+      if (voice.released && mode !== 'silence') continue
+      voice.released = true
+      const end = damp(voice.gain.gain, now, mode)
+      if (end !== null) for (const osc of voice.oscillators) osc.stop(end)
     }
   }
 
   setSustain(down: boolean): void {
     this.sustainDown = down
     if (!down) {
-      for (const midi of this.sustained) this.releaseNow(midi)
+      for (const midi of this.sustained) this.releaseNow(midi, 'short')
       this.sustained.clear()
     }
   }
@@ -109,6 +109,6 @@ export class SynthPiano {
   allNotesOff(): void {
     this.sustainDown = false
     this.sustained.clear()
-    for (const midi of [...this.voices.keys()]) this.releaseNow(midi)
+    for (const midi of [...this.voices.keys()]) this.releaseNow(midi, 'silence')
   }
 }

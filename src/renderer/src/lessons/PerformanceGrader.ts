@@ -58,6 +58,7 @@ export interface PerformanceResult extends ScoreBreakdown {
   meanTimingErrorMs: number
   /** Largest chord spread seen, in ms. */
   maxChordSpreadMs: number
+  largestGapError?: { from: number; to: number; ms: number }
   judgements: Judgement[]
   errorKinds: ErrorKind[]
 }
@@ -121,7 +122,7 @@ export class PerformanceGrader {
     this.windows = timingWindows(options.bpm, this.profile)
     this.waitMode = options.waitMode ?? false
     this.ignorePitch = options.ignorePitch ?? false
-    this.tempoPercent = options.tempoPercent ?? 100
+    this.tempoPercent = this.waitMode ? 0 : options.tempoPercent ?? 100
     this.onFeedback = options.onFeedback
 
     const offset = appliedInputOffset(options.inputOffsetMs ?? 0, this.profile)
@@ -162,6 +163,14 @@ export class PerformanceGrader {
   get nextEvent(): ExpectedEvent | null {
     if (this.waitMode) return this.events[this.waitIndex] ?? null
     return this.events.find((e) => !e.expired && e.unmatched.size > 0) ?? null
+  }
+
+  /** Keys still needed at the current onset, including partially played chords. */
+  get pendingKeys(): number[] {
+    const next = this.nextEvent
+    if (!next) return []
+    return this.events.filter(event => event.onsetMs === next.onsetMs && !event.expired)
+      .flatMap(event => [...event.unmatched])
   }
 
   /**
@@ -254,8 +263,18 @@ export class PerformanceGrader {
    * reading is automatic.
    */
   private handleWaitMode(pitch: number): void {
-    const event = this.events[this.waitIndex]
-    if (!event) return
+    const first = this.events[this.waitIndex]
+    if (!first) return
+    // Simultaneous hands may arrive in either order, even in wait mode.
+    let event = first
+    for (let i = this.waitIndex; i < this.events.length; i++) {
+      const candidate = this.events[i]!
+      if (candidate.onsetMs !== first.onsetMs) break
+      if (candidate.unmatched.has(pitch)) {
+        event = candidate
+        break
+      }
+    }
 
     if (this.ignorePitch) {
       const consumed = [...event.unmatched][0]
@@ -266,7 +285,7 @@ export class PerformanceGrader {
       this.judgements.push('perfect')
       this.emit({ type: 'hit', eventId: event.id, pitch, judgement: 'perfect', errorMs: 0 })
       if (event.unmatched.size === 0) {
-        this.waitIndex += 1
+        while (this.events[this.waitIndex]?.unmatched.size === 0) this.waitIndex += 1
         if (this.waitIndex >= this.events.length) this.complete()
       }
       return
@@ -280,7 +299,7 @@ export class PerformanceGrader {
       this.emit({ type: 'hit', eventId: event.id, pitch, judgement: 'perfect', errorMs: 0 })
 
       if (event.unmatched.size === 0) {
-        this.waitIndex += 1
+        while (this.events[this.waitIndex]?.unmatched.size === 0) this.waitIndex += 1
         if (this.waitIndex >= this.events.length) this.complete()
       }
       return
@@ -334,11 +353,31 @@ export class PerformanceGrader {
     return this.finished
   }
 
+  // Compare adjacent attacks in each hand separately. A missed note breaks
+  // the chain, so it cannot be misreported as an uneven thumb crossing.
+  private largestGapError(): PerformanceResult['largestGapError'] {
+    const last = new Map<ExpectedEvent['hand'], ExpectedEvent>()
+    let worst: PerformanceResult['largestGapError']
+    for (const event of this.events) {
+      const previous = last.get(event.hand)
+      last.set(event.hand, event)
+      if (!previous || event.pitches.length !== 1 || previous.pitches.length !== 1) continue
+      const a = previous.onsetTimes[0]
+      const b = event.onsetTimes[0]
+      if (a === undefined || b === undefined) continue
+      const ms = Math.round((b - a) - (event.onsetMs - previous.onsetMs))
+      if (!worst || Math.abs(ms) > Math.abs(worst.ms)) {
+        worst = { from: previous.pitches[0]!, to: event.pitches[0]!, ms }
+      }
+    }
+    return worst
+  }
+
   private buildResult(): PerformanceResult {
     const totalExpected = this.events.reduce((n, e) => n + e.pitches.length, 0)
     const breakdown = computeScore(
       this.correct,
-      totalExpected,
+      totalExpected + (this.waitMode ? this.wrong : 0),
       this.judgements,
       this.extras,
       this.tempoPercent
@@ -356,6 +395,7 @@ export class PerformanceGrader {
       missed: this.missed,
       meanTimingErrorMs,
       maxChordSpreadMs: this.maxChordSpread,
+      largestGapError: this.largestGapError(),
       judgements: this.judgements,
       errorKinds: this.errorKinds
     }

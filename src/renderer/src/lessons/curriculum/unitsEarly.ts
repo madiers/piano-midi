@@ -34,11 +34,11 @@ export const UNIT_0: Unit = makeUnit(
       newConcepts: ['MIDI', 'device selection'],
       blocks: [
         text(
-          'Plug your MIDI keyboard in over USB. The app watches for keyboards continuously, so it should appear at the top of the window within a second or two — no restart needed.\n\nIf nothing shows up, check that your cable carries data (many cheap USB cables are charge-only), and that no other music app is holding the keyboard open. Bluetooth keyboards on macOS also need pairing in Audio MIDI Setup before any app can see them.',
+          'Click a key below, type Q for middle C, or plug in your MIDI keyboard over USB. Its name appears at the top of this window when it connects.',
           'Getting connected'
         ),
         text(
-          'Some controllers expose two ports — one for the keys and one for an editor or control surface. The app picks the one that carries notes, but if you ever see no response, try the other port from the device menu.'
+          'If you hear nothing, check your output volume and the MIDI input in Settings. For USB, use a cable that carries data. For Bluetooth on macOS, pair your keyboard in Audio MIDI Setup.'
         )
       ]
     },
@@ -59,7 +59,7 @@ export const UNIT_0: Unit = makeUnit(
       newConcepts: ['octave', 'Middle C'],
       blocks: [
         keyboardFigure(
-          'Most of this course lives in the two octaves from C3 to C5, with Middle C in the middle. If your keyboard starts somewhere else, use its Octave +/- buttons — or the octave control at the top of this window — until your lowest key is C3.\n\nWe shift the keyboard rather than the music on purpose. Moving the music would break the link between a written note and the key under your finger, and that link is the thing you are here to build.',
+          'Most of this course lives in the two octaves from C3 to C5, with Middle C in the middle. If your keyboard starts somewhere else, use its Octave +/- buttons — or the octave control below — until your lowest key is C3.\n\nWe shift the keyboard rather than the music on purpose. Moving the music would break the link between a written note and the key under your finger, and that link is the thing you are here to build.',
           [48, 60, 72],
           { 48: 'C3', 60: 'Middle C', 72: 'C5' },
           'Two octaves, anchored'
@@ -193,8 +193,9 @@ export const UNIT_2: Unit = makeUnit(
     {
       title: 'Tap quarter notes',
       kind: 'drill',
+      minTempoPercent: 60,
       newConcepts: ['quarter note'],
-      blocks: [text('Tap any key on every click. Any pitch is fine — this is purely about the timing.')],
+      blocks: [text('Choose 60% for a slow pulse. Count four clicks, then tap any key on every beat. Keep counting if you miss a note.')],
       exercise: { kind: 'rhythmTap', rounds: 1, generator: { bars: 4, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: [60], hand: 'right', durations: [1], maxLeap: 1, restProbability: 0 } }
     },
     {
@@ -203,7 +204,7 @@ export const UNIT_2: Unit = makeUnit(
       newConcepts: ['half note', 'whole note'],
       blocks: [
         text(
-          'A quarter note is one beat and has a filled head with a stem. A half note is two beats and has a hollow head with a stem. A whole note is four beats — hollow, no stem.\n\nThe most common beginner mistake is letting go too early: a half note must sound for the whole of "1-2", not just the instant you press it. This app checks how long you hold, not only when you start.',
+          'A quarter note is one beat and has a filled head with a stem. A half note is two beats and has a hollow head with a stem. A whole note is four beats — hollow, no stem.\n\nThe most common beginner mistake is letting go too early: a half note must sound for the whole of "1-2", not just the instant you press it. Listen for the full two beats before releasing. The score measures when you start each note.',
           'Holding a note is part of playing it'
         )
       ],
@@ -211,6 +212,7 @@ export const UNIT_2: Unit = makeUnit(
     },
     {
       title: 'Mixed rhythms',
+      minTempoPercent: 60,
       kind: 'drill',
       blocks: [text('Quarter, half and whole notes together. Keep counting out loud — it genuinely helps.')],
       exercise: { kind: 'rhythmTap', rounds: 1, generator: { bars: 4, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: [60], hand: 'right', durations: [1, 2, 4], maxLeap: 1, restProbability: 0 } }
@@ -284,7 +286,7 @@ export const UNIT_3: Unit = makeUnit(
       hands: 'right',
       requiredRange: [60, 67],
       blocks: [text('Short pieces in C position, quarter and half notes, 4/4.')],
-      exercise: { kind: 'sightRead', staffOnly: false, preStaff: true, rounds: 2, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: RH_C_POSITION, hand: 'right', durations: [1, 2, 4], maxLeap: 2, restProbability: 0.05 } }
+      exercise: { kind: 'sightRead', staffOnly: false, preStaff: true, rounds: 2, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: RH_C_POSITION, hand: 'right', durations: [1, 2, 4], maxLeap: 2, restProbability: 0 } }
     },
     {
       title: 'A piece in 3/4',
@@ -331,7 +333,7 @@ export const UNIT_4: Unit = makeUnit(
       kind: 'play',
       hands: 'left',
       requiredRange: [48, 55],
-      exercise: { kind: 'sightRead', staffOnly: false, preStaff: true, rounds: 2, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: LH_C_POSITION, hand: 'left', durations: [1, 2, 4], maxLeap: 2, restProbability: 0.05 } }
+      exercise: { kind: 'sightRead', staffOnly: false, preStaff: true, rounds: 2, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: LH_C_POSITION, hand: 'left', durations: [1, 2, 4], maxLeap: 2, restProbability: 0 } }
     },
     {
       title: 'Hands taking turns',
@@ -344,7 +346,7 @@ export const UNIT_4: Unit = makeUnit(
           'Left hand plays a phrase, then the right answers. The hands never sound at the same time — playing together is a genuinely harder motor skill and gets its own lesson in Unit 8.'
         )
       ],
-      exercise: { kind: 'sightRead', staffOnly: false, preStaff: true, rounds: 1, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 69, keySignatureFifths: 0, pool: [...LH_C_POSITION, ...RH_C_POSITION], hand: 'both', durations: [1, 2], maxLeap: 2, restProbability: 0.1 } }
+      exercise: { kind: 'sightRead', staffOnly: false, preStaff: true, rounds: 1, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 69, keySignatureFifths: 0, pool: [...LH_C_POSITION, ...RH_C_POSITION], alternateHands: true, hand: 'both', durations: [1, 2], maxLeap: 2, restProbability: 0 } }
     }
   ]
 )
@@ -497,7 +499,7 @@ export const UNIT_6: Unit = makeUnit(
       kind: 'play',
       hands: 'both',
       requiredRange: [48, 67],
-      exercise: { kind: 'sightRead', staffOnly: true, rounds: 2, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: [...LH_C_POSITION, ...RH_C_POSITION], hand: 'both', durations: [1, 2, 4], maxLeap: 2, restProbability: 0.1 } }
+      exercise: { kind: 'sightRead', staffOnly: true, rounds: 2, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: [...LH_C_POSITION, ...RH_C_POSITION], alternateHands: true, hand: 'both', durations: [1, 2, 4], maxLeap: 2, restProbability: 0.1 } }
     }
   ]
 )
@@ -526,7 +528,7 @@ export const UNIT_7: Unit = makeUnit(
       kind: 'drill',
       hands: 'right',
       requiredRange: [60, 67],
-      blocks: [text('Answer by playing the second note, not by clicking a button.')],
+      blocks: [text('Play every note. Before you move, say “step” for an adjacent white key or “skip” when one key lies between.')],
       exercise: { kind: 'sightRead', staffOnly: true, rounds: 2, generator: { bars: 4, timeSignature: [4, 4], tempoBpm: 66, keySignatureFifths: 0, pool: RH_C_POSITION, hand: 'right', durations: [1, 2], maxLeap: 2, restProbability: 0 } }
     },
     {
@@ -535,7 +537,7 @@ export const UNIT_7: Unit = makeUnit(
       newConcepts: ['4th', '5th'],
       blocks: [
         text(
-          'Wider intervals work the same way: a 4th goes line to space (or space to line) but with one note skipped between; a 5th goes line to line with a whole line skipped.\n\nThe 5th from C to G is worth knowing on sight — it is the frame of the hand position you have been using all along.'
+          'Wider intervals work the same way: a 4th goes line to space (or space to line) but with two letter names in between; a 5th goes line to line with a whole line skipped.\n\nThe 5th from C to G is worth knowing on sight — it is the frame of the hand position you have been using all along.'
         )
       ],
       srsAtoms: ['interval-4th', 'interval-5th']
@@ -577,7 +579,7 @@ export const UNIT_7: Unit = makeUnit(
       minScore: 0.8,
       minTempoPercent: 80,
       blocks: [text('Everything from Units 5 to 7, on the staff, at tempo.')],
-      exercise: { kind: 'sightRead', staffOnly: true, rounds: 3, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 76, keySignatureFifths: 0, pool: [...LH_C_POSITION, ...RH_C_POSITION], hand: 'both', durations: [1, 2, 4], maxLeap: 3, restProbability: 0.1 } }
+      exercise: { kind: 'sightRead', staffOnly: true, rounds: 3, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 76, keySignatureFifths: 0, pool: [...LH_C_POSITION, ...RH_C_POSITION], alternateHands: true, hand: 'both', durations: [1, 2, 4], maxLeap: 3, restProbability: 0.1 } }
     }
   ]
 )

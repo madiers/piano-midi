@@ -1,3 +1,4 @@
+import { noteName } from '../music/pitch'
 import type { Lesson, TempoStep } from '@shared/types'
 import type { PerformanceResult } from '../lessons/PerformanceGrader'
 import { ERROR_HINTS, type ErrorKind } from '../lessons/grading'
@@ -7,6 +8,7 @@ export interface ResultPanelProps {
   lesson: Lesson
   tempo: TempoStep
   onRetry: () => void
+  nextRound?: number
   onNext?: () => void
 }
 
@@ -15,6 +17,7 @@ export function ResultPanel({
   lesson,
   tempo,
   onRetry,
+  nextRound,
   onNext
 }: ResultPanelProps): React.JSX.Element {
   const tempoPercent = tempo === 'wait' ? 0 : tempo
@@ -22,6 +25,7 @@ export function ResultPanel({
     result.final >= lesson.mastery.minScore && tempoPercent >= lesson.mastery.minTempoPercent
 
   // The most frequent mistake is worth one specific sentence of teaching.
+  const gap = lesson.exercise?.kind === 'scaleRun' && lesson.exercise.gradeEvenness ? result.largestGapError : null
   const topError = mostCommon(result.errorKinds)
 
   return (
@@ -45,18 +49,18 @@ export function ResultPanel({
 
         <div className="flex-1">
           <h2 className="text-base font-semibold text-ink-100">
-            {passed ? 'Passed' : tempo === 'wait' ? 'Nice work — now try it in time' : 'Not quite yet'}
+            {passed ? nextRound ? 'Round passed' : 'Passed' : tempo === 'wait' && lesson.mastery.minTempoPercent > 0 ? 'Try it in time' : 'Not quite yet'}
           </h2>
           <p className="mt-1 text-sm text-ink-300">
-            {result.correct} of {result.totalExpected} notes correct
-            {result.wrong > 0 && `, ${result.wrong} wrong`}
+            {result.correct} of {result.totalExpected} notes played correctly
+            {result.wrong > 0 && `, ${result.wrong} wrong ${result.wrong === 1 ? 'attempt' : 'attempts'}`}
             {result.missed > 0 && `, ${result.missed} missed`}
             {result.extras > 0 && `, ${result.extras} extra`}.
           </p>
 
-          {tempo === 'wait' && (
+          {tempo === 'wait' && lesson.mastery.minTempoPercent > 0 && (
             <p className="mt-2 text-xs text-ink-400">
-              Wait mode does not grade timing, so it cannot complete this lesson. Step up to 60%
+              Wait mode does not grade timing, so it cannot complete this lesson. Step up to {lesson.mastery.minTempoPercent}%
               when the notes feel comfortable.
             </p>
           )}
@@ -69,6 +73,14 @@ export function ResultPanel({
               {result.meanTimingErrorMs < 0
                 ? ' Anticipating is very common — try listening to the click rather than playing with it.'
                 : ' Try counting one bar ahead so your hand is ready.'}
+            </p>
+          )}
+
+          {gap && (
+            <p className="mt-2 text-sm text-ink-200">
+              {Math.abs(gap.ms) <= 35
+                ? 'Steady pulse. Each measured step was within 35 ms of the target.'
+                : `Practise ${noteName(gap.from)} to ${noteName(gap.to)}. That step was ${Math.abs(gap.ms)} ms ${gap.ms > 0 ? 'longer' : 'shorter'} than one beat. Play the pair with the click.`}
             </p>
           )}
 
@@ -93,7 +105,7 @@ export function ResultPanel({
           onClick={onRetry}
           className="rounded-lg border border-ink-600 bg-ink-800 px-4 py-2 text-sm text-ink-200 hover:bg-ink-700"
         >
-          Try again
+          {passed && nextRound ? 'Start round ' + nextRound : 'Try again'}
         </button>
         {onNext && (
           <button
@@ -104,7 +116,7 @@ export function ResultPanel({
                 : 'border border-ink-600 bg-ink-800 text-ink-300 hover:bg-ink-700'
             }`}
           >
-            {passed ? 'Next lesson →' : 'Skip ahead anyway'}
+            {passed ? 'Next lesson →' : 'Continue →'}
           </button>
         )}
       </div>

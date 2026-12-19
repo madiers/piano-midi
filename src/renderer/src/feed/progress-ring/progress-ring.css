@@ -1,0 +1,53 @@
+.fs-progress-ring {
+  --fs-progress-ring-color: var(--fs-fg);
+  --fs-progress-ring-track: var(--fs-sunken);
+
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--fs-font-sans);
+  color: var(--fs-fg);
+}
+
+.fs-progress-ring svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.fs-progress-ring__center {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.fs-progress-ring__value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.fs-progress-ring__unit {
+  margin-left: 1px;
+  font-size: 0.55em;
+  font-weight: 500;
+  color: var(--fs-fg-muted);
+}
+
+.fs-progress-ring__caption {
+  color: var(--fs-fg-muted);
+  font-size: 12px;
+}
+
+/* High contrast: the track and arc keep their meaning in system colours. */
+@media (forced-colors: active) {
+  .fs-progress-ring__track {
+    stroke: GrayText;
+  }
+  .fs-progress-ring__bar {
+    stroke: CanvasText;
+  }
+}

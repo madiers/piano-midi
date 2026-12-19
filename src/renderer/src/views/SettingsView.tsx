@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import { Instruments, ReleaseControl, SoundSlider } from '../components/SoundControls'
+import { Switch } from '../feed/switch/Switch'
+import { SegmentedControl } from '../feed/segmented-control/SegmentedControl'
 import { useAppStore } from '../store/appStore'
 import type { GradingProfileId } from '@shared/types'
 import { noteName } from '../music/pitch'
@@ -16,20 +19,46 @@ export function SettingsView(): React.JSX.Element {
     audioStatus,
     appInfo,
     resetProgress
-  } = useAppStore()
+  } = useAppStore(useShallow(s => ({
+    settings: s.settings, updateSettings: s.updateSettings, devices: s.devices,
+    activeDeviceId: s.activeDeviceId, selectDevice: s.selectDevice, audio: s.audio,
+    audioStatus: s.audioStatus, appInfo: s.appInfo, resetProgress: s.resetProgress
+  })))
 
-  const [samplerInfo, setSamplerInfo] = useState(audio.getSamplerInfo())
-  useEffect(() => setSamplerInfo(audio.getSamplerInfo()), [audio, audioStatus])
-
+  const samplerInfo = audio.getSamplerInfo()
   const calibration = settings.calibration
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-8 py-8 pb-16">
-      <h1 className="text-xl font-bold text-ink-100">Settings</h1>
+      <h1 className="page-heading">Settings</h1>
+
+      <Section title="Sound">
+        <Row label="Instrument"><Instruments /></Row>
+        <SoundSlider param="masterVolume" />
+        <SoundSlider param="tone" />
+        <SoundSlider param="room" />
+        <SoundSlider param="metronomeVolume" />
+        <Row label="Key release" hint="Choose how long notes ring after you lift a key. Ring out lets the sample finish.">
+          <ReleaseControl />
+        </Row>
+        <SoundSlider param="sampleTailSeconds" />
+        <Row label="Engine">
+          <div className="text-sm text-ink-300">
+            {audioStatus === 'ready-samples' && samplerInfo
+              ? `${samplerInfo.samples} samples loaded · ${samplerInfo.memoryMB} MB · ${audio.getLatencyMs()} ms latency`
+              : audioStatus === 'ready-synth'
+                ? 'Synthesised tone (no sample pack found)'
+                : 'Loading…'}
+          </div>
+        </Row>
+        <p className="text-xs text-ink-500">
+          Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0) · FreePats FM Piano 1 &amp; 2 (CC0).
+        </p>
+      </Section>
 
       <Section title="MIDI keyboard">
         <Row label="Device">
-          <select
+          <select aria-label="MIDI device"
             className="rounded-md border border-ink-600 bg-ink-800 px-2 py-1.5 text-sm text-ink-200"
             value={settings.midi.preferredDeviceId ?? ''}
             onChange={(e) => selectDevice(e.target.value || null)}
@@ -50,6 +79,7 @@ export function SettingsView(): React.JSX.Element {
           <div className="flex items-center gap-2">
             <button
               className="rounded border border-ink-600 bg-ink-800 px-2 py-1 text-sm text-ink-200 hover:bg-ink-700"
+              aria-label="Octave down" disabled={settings.midi.transpose === -48}
               onClick={() => void updateSettings({ midi: { transpose: settings.midi.transpose - 12 } })}
             >
               −
@@ -61,6 +91,7 @@ export function SettingsView(): React.JSX.Element {
             </span>
             <button
               className="rounded border border-ink-600 bg-ink-800 px-2 py-1 text-sm text-ink-200 hover:bg-ink-700"
+              aria-label="Octave up" disabled={settings.midi.transpose === +48}
               onClick={() => void updateSettings({ midi: { transpose: settings.midi.transpose + 12 } })}
             >
               +
@@ -84,71 +115,12 @@ export function SettingsView(): React.JSX.Element {
 
       <CalibrationPanel />
 
-      <Section title="Sound">
-        <Row label="Volume">
-          <Slider
-            value={settings.audio.masterVolume}
-            onChange={(v) => void updateSettings({ audio: { masterVolume: v } })}
-          />
-        </Row>
-        <Row label="Metronome volume">
-          <Slider
-            value={settings.audio.metronomeVolume}
-            onChange={(v) => void updateSettings({ audio: { metronomeVolume: v } })}
-          />
-        </Row>
-        <Row
-          label="Note length"
-          hint="How much of each recorded sample is kept in memory. Shorter uses less RAM; longer rings on."
-        >
-          <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min={2}
-              max={16}
-              step={1}
-              value={settings.audio.sampleTailSeconds}
-              onChange={(e) =>
-                void updateSettings({ audio: { sampleTailSeconds: Number(e.target.value) } })
-              }
-              className="w-40"
-            />
-            <span className="w-20 font-mono text-xs text-ink-400">
-              {settings.audio.sampleTailSeconds}s
-            </span>
-          </div>
-        </Row>
-        <Row label="Engine">
-          <div className="text-sm text-ink-300">
-            {audioStatus === 'ready-samples' && samplerInfo
-              ? `Sampled piano · ${samplerInfo.samples} samples · ${samplerInfo.memoryMB} MB · ${audio.getLatencyMs()} ms latency`
-              : audioStatus === 'ready-synth'
-                ? 'Synthesised tone (no sample pack found)'
-                : 'Loading…'}
-          </div>
-        </Row>
-        <p className="text-xs text-ink-500">
-          Piano samples: Salamander Grand Piano V3 by Alexander Holm, licensed CC BY 3.0.
-        </p>
-      </Section>
-
       <Section title="Practice">
         <Row label="Difficulty" hint="Sets how tight the timing windows are.">
-          <div className="flex gap-2">
-            {(['beginner', 'standard', 'strict'] as GradingProfileId[]).map((profile) => (
-              <button
-                key={profile}
-                onClick={() => void updateSettings({ practice: { gradingProfile: profile } })}
-                className={`rounded px-3 py-1.5 text-xs capitalize ${
-                  settings.practice.gradingProfile === profile
-                    ? 'bg-brand-600 text-white'
-                    : 'border border-ink-600 bg-ink-800 text-ink-300 hover:bg-ink-700'
-                }`}
-              >
-                {profile}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl<GradingProfileId> aria-label="Difficulty"
+            value={settings.practice.gradingProfile}
+            onValueChange={gradingProfile => void updateSettings({ practice: { gradingProfile } })}
+            options={[{ value: 'beginner', label: 'Beginner' }, { value: 'standard', label: 'Standard' }, { value: 'strict', label: 'Strict' }]} />
         </Row>
         <Toggle
           label="Metronome during exercises"
@@ -173,6 +145,7 @@ export function SettingsView(): React.JSX.Element {
         />
         <Row label="Count-in">
           <select
+            aria-label="Count-in"
             className="rounded-md border border-ink-600 bg-ink-800 px-2 py-1.5 text-sm text-ink-200"
             value={settings.practice.countInBars}
             onChange={(e) =>
@@ -239,7 +212,7 @@ function Row({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex items-start justify-between gap-6">
+    <div className="flex items-center justify-between gap-6">
       <div className="min-w-0">
         <div className="text-sm text-ink-200">{label}</div>
         {hint && <div className="mt-0.5 text-xs text-ink-500">{hint}</div>}
@@ -260,43 +233,6 @@ function Toggle({
   checked: boolean
   onChange: (value: boolean) => void
 }): React.JSX.Element {
-  return (
-    <Row label={label} hint={hint}>
-      <button
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={`h-6 w-11 rounded-full transition-colors ${checked ? 'bg-brand-600' : 'bg-ink-600'}`}
-      >
-        <span
-          className={`block h-5 w-5 rounded-full bg-white transition-transform ${
-            checked ? 'translate-x-5' : 'translate-x-0.5'
-          }`}
-        />
-      </button>
-    </Row>
-  )
-}
-
-function Slider({
-  value,
-  onChange
-}: {
-  value: number
-  onChange: (value: number) => void
-}): React.JSX.Element {
-  return (
-    <div className="flex items-center gap-3">
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-40"
-      />
-      <span className="w-10 font-mono text-xs text-ink-400">{Math.round(value * 100)}</span>
-    </div>
-  )
+  return <Switch label={label} description={hint} labelPosition="start"
+    checked={checked} onCheckedChange={onChange} />
 }

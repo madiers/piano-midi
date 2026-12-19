@@ -2,7 +2,8 @@
 /**
  * Fetches the piano samples the app ships with.
  *
- * The samples are Salamander Grand Piano V3 by Alexander Holm, licensed
+ * The electric pianos are FreePats FM Piano 1 and 2 by Roberto, CC0.
+ * The acoustic samples are Salamander Grand Piano V3 by Alexander Holm, licensed
  * CC BY 3.0. They are republished on npm by Jan Forst (darosh) as
  * @audio-samples/piano-mp3-velocity*, which is the cleanest legal and
  * practical way to get them — versioned, checksummed, and attributed.
@@ -25,19 +26,43 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const OUT_DIR = join(ROOT, 'resources', 'audio', 'samples')
 
-/**
- * Velocity layers available upstream: 1 (softest) .. 16 (loudest), published
- * in steps. We ship ONE mid-loud layer by default.
- *
- * Why one layer: each layer decodes to roughly 140 MB of Float32 AudioBuffer
- * because Salamander's bass samples run 20-26 seconds. Four layers would be
- * over half a gigabyte of resident audio, which is not a sensible trade for a
- * beginner practice app. The sampler applies velocity as gain instead, and
- * trims sample tails on decode (see PianoSampler.ts).
- */
-const LAYERS = [
-  { velocity: 10, pkg: '@audio-samples/piano-mp3-velocity10', version: '1.0.5' }
+const LAYERS = [2, 6, 10, 14, 16].map(velocity => ({
+  velocity, pkg: '@audio-samples/piano-mp3-velocity' + velocity, version: '1.0.5'
+}))
+
+// Immutable, checksummed CC0 recordings from FreePats. Chromium decodes FLAC directly.
+const ELECTRICS = [
+  { id: 'electric', number: 1, velocities: [60, 80, 100],
+    commit: '89a92d10b47aea841597408f5cf2e9c8164ecb00',
+    hash: '3aa1b2b327b205f52bc2e186c2e84eb4d20bb4f585f26095cab79f0553b634de' },
+  { id: 'bright', number: 2, velocities: [80],
+    commit: '2e1241f5db3ff6b938b1645a2f2f82f7e510c708',
+    hash: '702f662545434f8ff873f346d7aa79791a8313a40719d599841bb748b7f99e96' }
 ]
+
+async function electricLayers({ id, number, velocities, commit, hash }) {
+  const dir = join(OUT_DIR, id)
+  const files = await readdir(dir).catch(() => [])
+  if (FORCE || files.filter(f => f.endsWith('.flac')).length !== 12 * velocities.length) {
+    console.log('  Fetching FreePats FM Piano ' + number)
+    const response = await fetch(`https://codeload.github.com/freepats/fm-piano${number}/tar.gz/${commit}`)
+    if (!response.ok) throw new Error('FreePats download failed: ' + response.status)
+    const gz = Buffer.from(await response.arrayBuffer())
+    if (createHash('sha256').update(gz).digest('hex') !== hash) throw new Error('FreePats checksum mismatch')
+    await mkdir(dir, { recursive: true })
+    for (const [path, contents] of untar(gunzipSync(gz))) {
+      const match = /\/samples\/([A-G]#?\dv\d+\.flac)$/.exec(path)
+      if (match) await writeFile(join(dir, match[1]), contents)
+    }
+  }
+  const names = await readdir(dir)
+  return velocities.map(velocity => {
+    const samples = names.filter(f => f.endsWith('v' + velocity + '.flac'))
+      .map(file => ({ file, midi: midiFromSampleName(file) })).sort((a,b) => a.midi - b.midi)
+    if (samples.length !== 12 || samples.some(s => s.midi === null)) throw new Error('Incomplete FM piano')
+    return { velocity, dir: 'samples/' + id, samples }
+  })
+}
 
 const FORCE = process.argv.includes('--force')
 
@@ -154,7 +179,7 @@ async function fetchLayer(layer) {
  */
 function midiFromSampleName(fileName) {
   // Names look like "C4v10.mp3", "D#3v10.mp3", "A0v10.mp3".
-  const m = /^([A-G])(#?)(-?\d+)v\d+\.mp3$/.exec(fileName)
+  const m = /^([A-G])(#?)(-?\d+)v\d+\.(?:mp3|flac)$/.exec(fileName)
   if (!m) return null
   const [, letter, sharp, octaveRaw] = m
   const semis = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter]
@@ -194,6 +219,9 @@ async function main() {
     })
   }
 
+  manifest.electric = {}
+  for (const pack of ELECTRICS) manifest.electric[pack.id] = await electricLayers(pack)
+
   manifest.attribution = {
     name: 'Salamander Grand Piano V3',
     author: 'Alexander Holm',
@@ -226,12 +254,18 @@ async function main() {
       '',
       'No changes were made to the recordings other than selecting a subset',
       'of velocity layers for distribution size.',
+      '',
+      'FreePats FM Piano 1 and 2, by Roberto for the FreePats project',
+      'https://github.com/freepats/fm-piano1',
+      'https://github.com/freepats/fm-piano2',
+      'CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/',
       ''
     ].join('\n')
   )
 
-  const total = manifest.layers.reduce((n, l) => n + l.samples.length, 0)
-  console.log(`\nDone. ${total} samples across ${manifest.layers.length} velocity layer(s).`)
+  const all = [...manifest.layers, ...Object.values(manifest.electric).flat()]
+  const total = all.reduce((n, l) => n + l.samples.length, 0)
+  console.log(`\nDone. ${total} samples across ${all.length} velocity layer(s).`)
   console.log('Manifest: resources/audio/manifest.json')
 }
 

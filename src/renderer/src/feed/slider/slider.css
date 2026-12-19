@@ -1,0 +1,180 @@
+.fs-slider {
+  --fs-slider-thumb: #ffffff;
+  --fs-slider-thumb-shadow: var(--fs-shadow-sm);
+  --fs-slider-track: var(--fs-sunken);
+  --fs-slider-fill: var(--fs-accent);
+  --fs-slider-height: 8px;
+  --fs-slider-thumb-width: 28px;
+  --fs-slider-thumb-height: 18px;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 120px;
+  /* Never shorter than the hit target (44px under a coarse pointer). */
+  height: max(calc(var(--fs-slider-thumb-height) + 10px), var(--fs-hit-target));
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--fs-font-sans);
+  border-radius: var(--fs-r-pill);
+}
+
+/* The ring goes on the thumb (see below), the part that looks focusable. */
+.fs-slider:focus-visible {
+  outline: none;
+}
+
+.fs-slider--sm {
+  --fs-slider-height: 6px;
+  --fs-slider-thumb-width: 22px;
+  --fs-slider-thumb-height: 14px;
+}
+
+.fs-slider[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.fs-slider__rail {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--fs-slider-height);
+  will-change: transform;
+}
+
+.fs-slider__track,
+.fs-slider__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--fs-r-pill);
+}
+
+/* A flat groove the fill sits inside. It clips the fill, which slides along
+   x instead of changing width. */
+.fs-slider__track {
+  overflow: hidden;
+  background: var(--fs-slider-track);
+  box-shadow: inset 0 0 0 1px var(--fs-line);
+}
+
+.fs-slider__fill {
+  /* Square leading edge: the thumb covers it. */
+  border-radius: 0;
+  background: var(--fs-slider-fill);
+  will-change: transform;
+}
+
+.fs-slider__mark {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: var(--fs-r-pill);
+  background: var(--fs-fg-subtle);
+  transition: background-color var(--fs-dur-fade) var(--fs-ease-out);
+}
+
+.fs-slider__mark[data-filled] {
+  background: var(--fs-accent-fg);
+  opacity: 0.7;
+}
+
+/* Full width, so translateX(p%) puts its left edge at the value. */
+.fs-slider__thumb-anchor {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.fs-slider__thumb-shift {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* A flat capsule thumb with a grip line. */
+.fs-slider__thumb {
+  position: absolute;
+  left: calc(var(--fs-slider-thumb-width) / -2);
+  top: calc(var(--fs-slider-thumb-height) / -2);
+  width: var(--fs-slider-thumb-width);
+  height: var(--fs-slider-thumb-height);
+  border-radius: var(--fs-r-pill);
+  background: var(--fs-slider-thumb);
+  box-shadow:
+    inset 0 0 0 1px var(--fs-line-strong),
+    var(--fs-slider-thumb-shadow);
+  transition: scale var(--fs-spring-snappy);
+}
+
+.fs-slider__thumb::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 1.5px;
+  translate: -50% -50%;
+  border-radius: var(--fs-r-pill);
+  background: color-mix(in oklab, var(--fs-fg) 22%, transparent);
+  box-shadow:
+    0 -3px 0 color-mix(in oklab, var(--fs-fg) 12%, transparent),
+    0 3px 0 color-mix(in oklab, var(--fs-fg) 12%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fs-slider:not([aria-disabled="true"]):hover .fs-slider__thumb {
+    scale: 1.05;
+  }
+}
+
+/* Pressed: the capsule squashes a touch flatter and wider. */
+.fs-slider[data-dragging] .fs-slider__thumb {
+  scale: 1.12 0.92;
+}
+
+.fs-slider:focus-visible .fs-slider__thumb {
+  outline: var(--fs-focus-outline);
+  outline-offset: var(--fs-focus-offset);
+}
+
+/* The value rides in a speech bubble whose tail points at the thumb. */
+.fs-slider__bubble {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--fs-slider-thumb-height) / 2 + 12px);
+  translate: -50% 0;
+  padding: 6px 9px;
+  border-radius: var(--fs-r-sm);
+  background: var(--fs-tooltip-bg);
+  color: var(--fs-tooltip-fg);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: 50% calc(100% + 7px);
+  box-shadow: var(--fs-shadow-md);
+}
+
+.fs-slider__bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  translate: -50% 0;
+  rotate: 45deg;
+  border-radius: 0 0 3px 0;
+  background: inherit;
+}

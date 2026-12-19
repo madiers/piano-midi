@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
 import { IPC, type AppInfo, type AudioManifest, type RendererApi, type UpdateState } from '@shared/ipc'
 import type { AppSettings, UserProgress } from '@shared/types'
 
@@ -33,18 +32,4 @@ const api: RendererApi = {
   }
 }
 
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error('[preload] failed to expose API:', error)
-  }
-} else {
-  // contextIsolation is on in this app; this branch exists only so a
-  // misconfiguration fails loudly in development rather than silently.
-  // @ts-expect-error -- assigning to window in the non-isolated case
-  window.electron = electronAPI
-  // @ts-expect-error -- see above
-  window.api = api
-}
+contextBridge.exposeInMainWorld('api', api)

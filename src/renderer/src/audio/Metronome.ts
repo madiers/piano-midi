@@ -27,6 +27,7 @@ export class Metronome {
   private nextNoteTime = 0
   private beat = 0
   private running = false
+  private readonly clicks = new Set<OscillatorNode>()
 
   private bpm = 90
   private beatsPerBar = 4
@@ -66,6 +67,9 @@ export class Metronome {
 
   stop(): void {
     this.running = false
+    this.onTick = null
+    for (const click of this.clicks) click.stop()
+    this.clicks.clear()
     if (this.timer !== null) {
       clearInterval(this.timer)
       this.timer = null
@@ -76,7 +80,7 @@ export class Metronome {
     if (!this.running) return
     const secondsPerBeat = 60 / this.bpm
 
-    while (this.nextNoteTime < this.context.currentTime + SCHEDULE_AHEAD_S) {
+    while (this.running && this.nextNoteTime < this.context.currentTime + SCHEDULE_AHEAD_S) {
       const beatInBar = this.beat % this.beatsPerBar
       this.click(this.nextNoteTime, beatInBar === 0)
       this.onTick?.({ beatInBar, beat: this.beat, time: this.nextNoteTime })
@@ -104,6 +108,8 @@ export class Metronome {
 
     osc.connect(gain)
     gain.connect(this.output)
+    this.clicks.add(osc)
+    osc.onended = () => this.clicks.delete(osc)
     osc.start(time)
     osc.stop(time + 0.06)
   }

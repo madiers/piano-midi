@@ -22,7 +22,7 @@ jobs:
 
       # Deliberately NOT running `npm run assets` here: the tests cover music
       # theory, grading and the curriculum, none of which touch audio files,
-      # and downloading 5 MB of samples on every push buys nothing.
+      # and downloading 60 MB of samples on every push buys nothing.
       - run: npm run typecheck
       - run: npm test
 

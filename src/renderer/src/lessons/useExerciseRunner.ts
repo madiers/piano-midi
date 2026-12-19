@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GradingProfileId, Phrase } from '@shared/types'
+import { noteName } from '../music/pitch'
 import { useAppStore } from '../store/appStore'
 import { PerformanceGrader, type FeedbackEvent, type PerformanceResult } from './PerformanceGrader'
 import type { NoteOutcome } from './grading'
@@ -33,6 +34,8 @@ export interface ExerciseRunner {
   outcomes: Map<string, NoteOutcome>
   currentNoteId: string | null
   result: PerformanceResult | null
+  pendingKeys: number[]
+  hint: string
   countInBeat: number
   effectiveBpm: number
   start: () => void
@@ -49,6 +52,7 @@ export function useExerciseRunner(options: UseExerciseRunnerOptions): ExerciseRu
   const [outcomes, setOutcomes] = useState<Map<string, NoteOutcome>>(new Map())
   const [currentNoteId, setCurrentNoteId] = useState<string | null>(null)
   const [result, setResult] = useState<PerformanceResult | null>(null)
+  const [hint, setHint] = useState('')
   const [countInBeat, setCountInBeat] = useState(0)
 
   const graderRef = useRef<PerformanceGrader | null>(null)
@@ -93,6 +97,7 @@ export function useExerciseRunner(options: UseExerciseRunnerOptions): ExerciseRu
   const reset = useCallback(() => {
     stop()
     graderRef.current = null
+    setHint('')
     setPhase('idle')
     setOutcomes(new Map())
     setCurrentNoteId(null)
@@ -103,6 +108,7 @@ export function useExerciseRunner(options: UseExerciseRunnerOptions): ExerciseRu
   const start = useCallback(() => {
     void audio.resume()
 
+    const flats = options.phrase.keySignatureFifths < 0
     const events = PerformanceGrader.fromPhrase(options.phrase, effectiveBpm)
 
     const grader = new PerformanceGrader(events, {
@@ -111,13 +117,16 @@ export function useExerciseRunner(options: UseExerciseRunnerOptions): ExerciseRu
       inputOffsetMs: calibration?.inputOffsetMs ?? 0,
       waitMode,
       ignorePitch: options.ignorePitch ?? false,
-      tempoPercent,
+      tempoPercent: waitMode ? 0 : tempoPercent,
       onFeedback: (event: FeedbackEvent) => {
+        if (event.type === 'wrong' && waitMode) {
+          setHint('You played ' + noteName(event.pitch, flats) + '. Try ' + noteName(event.expected, flats) + '.')
+        } else if (event.type === 'hit') setHint('')
         setOutcomes((previous) => {
           const next = new Map(previous)
           switch (event.type) {
             case 'hit':
-              next.set(event.eventId, event.judgement as NoteOutcome)
+              if (next.get(event.eventId) !== 'wrong-pitch') next.set(event.eventId, event.judgement as NoteOutcome)
               break
             case 'wrong':
               next.set(event.eventId, 'wrong-pitch')
@@ -236,6 +245,8 @@ export function useExerciseRunner(options: UseExerciseRunnerOptions): ExerciseRu
     currentNoteId,
     result,
     countInBeat,
+    pendingKeys: graderRef.current?.pendingKeys ?? [],
+    hint,
     effectiveBpm,
     start,
     stop,

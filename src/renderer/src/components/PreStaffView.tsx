@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { LH_C_POSITION, RH_C_POSITION } from '../lessons/curriculum/helpers'
 import type { Phrase } from '@shared/types'
 import type { NoteOutcome } from '../lessons/grading'
 
 export interface PreStaffViewProps {
+  firstBar?: number
   phrase: Phrase
   outcomes?: Map<string, NoteOutcome>
   currentNoteId?: string | null
@@ -31,70 +32,36 @@ const OUTCOME_STYLE: Record<NoteOutcome, string> = {
  * rhythm is still visible without requiring staff reading.
  */
 export function PreStaffView({
+  firstBar = 0,
   phrase,
   outcomes,
   currentNoteId,
   className = ''
 }: PreStaffViewProps): React.JSX.Element {
-  /**
-   * Finger numbers for a five-finger position, derived from the phrase itself:
-   * the lowest note is the right hand's thumb, or the left hand's little
-   * finger. The hands mirror, so the numbering runs opposite ways.
-   */
-  const fingerFor = useMemo(() => {
-    const byHand = new Map<'left' | 'right', number[]>()
-    for (const note of phrase.notes) {
-      const list = byHand.get(note.hand) ?? []
-      for (const midi of note.midi) if (!list.includes(midi)) list.push(midi)
-      byHand.set(note.hand, list)
-    }
-    for (const list of byHand.values()) list.sort((a, b) => a - b)
-
-    return (hand: 'left' | 'right', midi: number): number | null => {
-      const list = byHand.get(hand)
-      if (!list) return null
-      const index = list.indexOf(midi)
-      if (index < 0 || list.length > 5) return null
-      return hand === 'right' ? index + 1 : list.length - index
-    }
-  }, [phrase])
-
-  const hands: Array<'right' | 'left'> = []
-  if (phrase.notes.some((n) => n.hand === 'right')) hands.push('right')
-  if (phrase.notes.some((n) => n.hand === 'left')) hands.push('left')
-
-  const beatsPerBar = phrase.timeSignature[0]
-
+  // The hand stays in C position even if this phrase omits part of the scale.
+  const bars = Array.from({ length: phrase.bars }, (_, i) =>
+    phrase.notes.filter(n => Math.floor(n.startBeats / phrase.timeSignature[0]) === i)
+  )
   return (
     <div className={className}>
-      {hands.map((hand) => {
-        const notes = phrase.notes
-          .filter((n) => n.hand === hand)
-          .sort((a, b) => a.startBeats - b.startBeats)
-
+      <div className="grid grid-cols-2 gap-4">
+      {bars.map((notes, bar) => {
+        const hand = notes[0]?.hand ?? 'right'
+        const position = hand === 'right' ? RH_C_POSITION : LH_C_POSITION
         return (
-          <div key={hand} className="mb-4 last:mb-0">
-            {hands.length > 1 && (
-              <p className="mb-1.5 text-[11px] uppercase tracking-wide text-ink-400">
-                {hand === 'right' ? 'Right hand' : 'Left hand'}
-              </p>
-            )}
+          <div key={bar}>
+            <p className="mb-1.5 text-[11px] uppercase tracking-wide text-ink-400">
+              Bar {firstBar + bar + 1} · {hand === 'right' ? 'Right hand' : 'Left hand'}
+            </p>
             <div className="flex flex-wrap items-stretch gap-1.5">
-              {notes.map((note, index) => {
-                const previous = notes[index - 1]
-                // A visible gap where a new bar starts, so the pulse is legible.
-                const newBar =
-                  previous !== undefined &&
-                  Math.floor(note.startBeats / beatsPerBar) >
-                    Math.floor(previous.startBeats / beatsPerBar)
-
-                const finger = fingerFor(hand, note.midi[0]!)
+              {notes.map(note => {
+                const index = position.indexOf(note.midi[0]!)
+                const finger = hand === 'right' ? index + 1 : 5 - index
                 const outcome = outcomes?.get(note.id)
                 const isCurrent = note.id === currentNoteId
 
                 return (
                   <div key={note.id} className="flex items-stretch">
-                    {newBar && <span className="mr-1.5 w-px self-stretch bg-ink-600" />}
                     <div
                       className={[
                         'flex flex-col items-center justify-center rounded-lg border-2 py-3',
@@ -110,7 +77,8 @@ export function PreStaffView({
                       style={{ width: 34 + note.durationBeats * 22 }}
                     >
                       <span className="text-2xl font-bold leading-none">
-                        {finger ?? note.midi.length}
+                        {finger}
+                        {outcome && <sup>{['wrong-pitch', 'missed', 'extra'].includes(outcome) ? '×' : '✓'}</sup>}
                       </span>
                       <span className="mt-1.5 opacity-80">
                         <DurationGlyph beats={note.durationBeats} />
@@ -123,6 +91,7 @@ export function PreStaffView({
           </div>
         )
       })}
+      </div>
 
       <p className="mt-3 text-xs text-ink-500">
         Finger numbers, left to right. Wider means hold it longer. No staff yet — that arrives in

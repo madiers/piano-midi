@@ -1,0 +1,173 @@
+.fs-segmented-control {
+  --fs-seg-pad: 3px;
+  --fs-seg-height: 34px;
+  --fs-seg-padding-x: 14px;
+  --fs-seg-font: 13.5px;
+  --fs-seg-icon: 16px;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  padding: var(--fs-seg-pad);
+  border-radius: var(--fs-r-md);
+  background: var(--fs-sunken);
+  /* A flat groove with a hairline all round. */
+  box-shadow: inset 0 0 0 1px var(--fs-line);
+  font-family: var(--fs-font-sans);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.fs-segmented-control::-webkit-scrollbar {
+  display: none;
+}
+
+.fs-segmented-control--sm {
+  --fs-seg-height: 28px;
+  --fs-seg-padding-x: 10px;
+  --fs-seg-font: 12.5px;
+  --fs-seg-icon: 14px;
+}
+
+.fs-segmented-control--lg {
+  --fs-seg-pad: 4px;
+  --fs-seg-height: 42px;
+  --fs-seg-padding-x: 18px;
+  --fs-seg-font: 15px;
+  --fs-seg-icon: 18px;
+}
+
+.fs-segmented-control--full {
+  display: flex;
+  width: 100%;
+}
+
+.fs-segmented-control--full .fs-segmented-control__option {
+  flex: 1 1 0;
+}
+
+/* The thumb: a flat raised fill with a hairline rim. */
+.fs-segmented-control__thumb {
+  position: absolute;
+  z-index: -1;
+  top: var(--fs-seg-pad);
+  bottom: var(--fs-seg-pad);
+  left: 0;
+  border-radius: calc(var(--fs-r-md) - var(--fs-seg-pad));
+  background: var(--fs-elevated);
+  box-shadow:
+    inset 0 0 0 1px var(--fs-line-strong),
+    var(--fs-shadow-sm);
+  /* Moves by x and scaleX from its left edge; see SegmentedControl.tsx. */
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+.fs-segmented-control__option {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--fs-seg-height);
+  padding: 0 var(--fs-seg-padding-x);
+  border: 0;
+  border-radius: calc(var(--fs-r-md) - var(--fs-seg-pad));
+  background: transparent;
+  color: var(--fs-fg-muted);
+  font: inherit;
+  font-size: var(--fs-seg-font);
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  /* Colour survives reduced motion, so the selection still reads. */
+  transition: color var(--fs-dur-fade) var(--fs-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fs-segmented-control__option:hover:not(:disabled) {
+    color: var(--fs-fg);
+  }
+}
+
+.fs-segmented-control__option[data-active] {
+  color: var(--fs-fg);
+}
+
+.fs-segmented-control__option:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* Inset, because the groove scrolls (overflow) and would clip an outer ring. */
+.fs-segmented-control__option:focus-visible {
+  outline: var(--fs-focus-outline);
+  outline-offset: -2px;
+}
+
+.fs-segmented-control__icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--fs-seg-icon);
+  height: var(--fs-seg-icon);
+}
+
+.fs-segmented-control__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.fs-segmented-control__label {
+  line-height: 1;
+}
+
+.fs-segmented-control__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--fs-r-pill);
+  background: var(--fs-line);
+  color: var(--fs-fg-muted);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition:
+    background-color var(--fs-dur-fade) var(--fs-ease-out),
+    color var(--fs-dur-fade) var(--fs-ease-out);
+}
+
+.fs-segmented-control__option[data-active] .fs-segmented-control__badge {
+  background: color-mix(in oklab, var(--fs-accent) 22%, transparent);
+  color: var(--fs-accent-ink);
+}
+
+/* Touch: taller segments, closer to the 44px hit target, without changing
+   the look on desktop. */
+@media (pointer: coarse) {
+  .fs-segmented-control--sm {
+    --fs-seg-height: 34px;
+  }
+
+  .fs-segmented-control--md {
+    --fs-seg-height: 38px;
+  }
+
+  .fs-segmented-control--lg {
+    --fs-seg-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .fs-segmented-control__thumb {
+    border: 2px solid Highlight;
+  }
+}

@@ -20,16 +20,16 @@ export interface FallingNotesProps {
 }
 
 const HAND_COLORS = {
-  right: { fill: '#38bdf8', edge: '#7dd3fc' },
-  left: { fill: '#a78bfa', edge: '#c4b5fd' }
+  right: { fill: '#eeeeee', edge: '#ffffff' },
+  left: { fill: '#777777', edge: '#bbbbbb' }
 }
 
 const OUTCOME_COLORS: Partial<Record<NoteOutcome, { fill: string; edge: string }>> = {
-  perfect: { fill: '#34d399', edge: '#6ee7b7' },
-  good: { fill: '#34d399', edge: '#6ee7b7' },
-  ok: { fill: '#fbbf24', edge: '#fcd34d' },
-  'wrong-pitch': { fill: '#f87171', edge: '#fca5a5' },
-  missed: { fill: '#3d4858', edge: '#5a6678' }
+  perfect: { fill: '#ffffff', edge: '#ffffff' },
+  good: { fill: '#ffffff', edge: '#ffffff' },
+  ok: { fill: '#aaaaaa', edge: '#cccccc' },
+  'wrong-pitch': { fill: '#222222', edge: '#ffffff' },
+  missed: { fill: '#444444', edge: '#888888' }
 }
 
 /**
@@ -106,7 +106,7 @@ export function FallingNotes({
       }
 
       // The hit line: where a note must be played.
-      context.strokeStyle = 'rgba(56,189,248,0.55)'
+      context.strokeStyle = 'rgba(255,255,255,0.75)'
       context.lineWidth = 2
       context.beginPath()
       context.moveTo(0, displayHeight - 1)
@@ -144,6 +144,13 @@ export function FallingNotes({
           roundedRect(context, x, top, w, noteHeight, 4)
           context.fill()
           context.stroke()
+          if (noteHeight > 13 && w > 10) {
+            context.fillStyle = parseInt(palette.fill.slice(1, 3), 16) > 150 ? '#000' : '#fff'
+            context.font = 'bold 11px system-ui'
+            context.textAlign = 'center'
+            context.fillText(outcome ? (outcome === 'missed' || outcome === 'wrong-pitch' ? '×' : '✓')
+              : note.hand === 'left' ? 'L' : 'R', x + w / 2, top + 12)
+          }
         }
       }
     }

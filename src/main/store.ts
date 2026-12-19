@@ -64,11 +64,11 @@ export class JsonStore<T extends object> {
   }
 
   write(value: T): T {
-    this.cache = value
     const tmp = `${this.file}.tmp`
     try {
       writeFileSync(tmp, JSON.stringify(value, null, 2), 'utf8')
       renameSync(tmp, this.file)
+      this.cache = value
     } catch (err) {
       log.error(`[store] failed to write ${this.file}:`, err)
       try {
@@ -76,6 +76,7 @@ export class JsonStore<T extends object> {
       } catch {
         /* ignore */
       }
+      throw err
     }
     return value
   }
@@ -97,6 +98,7 @@ export type DeepPartial<T> = {
 /** Merge `source` into `target`, recursing into plain objects only. */
 function deepMerge<T extends object>(target: T, source: Partial<T>): T {
   for (const key of Object.keys(source) as Array<keyof T>) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
     const value = source[key]
     if (value === undefined) continue
 

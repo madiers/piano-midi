@@ -23,6 +23,7 @@ export interface PianoKeyboardProps {
   /** Keys outside the connected device's range are dimmed. */
   deviceRange?: [number, number] | null
   height?: number
+  shortcuts?: Map<number, string>
   className?: string
 }
 
@@ -50,6 +51,7 @@ export function PianoKeyboard({
   showNames = false,
   showCNames = true,
   fingers,
+  shortcuts,
   onKeyDown,
   onKeyUp,
   deviceRange = null,
@@ -78,19 +80,46 @@ export function PianoKeyboard({
   const inDeviceRange = (midi: number): boolean =>
     !deviceRange || (midi >= deviceRange[0] && midi <= deviceRange[1])
 
+  const events = (midi: number) => ({
+    onPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
+      if (e.button !== 0) return
+      e.preventDefault()
+      e.currentTarget.setPointerCapture(e.pointerId)
+      onKeyDown?.(midi)
+    },
+    onLostPointerCapture: () => onKeyUp?.(midi),
+    onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        if (!e.repeat) onKeyDown?.(midi)
+      }
+    },
+    onKeyUp(e: React.KeyboardEvent<HTMLButtonElement>) {
+      if (e.key === 'Enter' || e.key === ' ') onKeyUp?.(midi)
+    },
+    onBlur: () => onKeyUp?.(midi)
+  })
+
   return (
     <div
-      className={`relative select-none-app ${className}`}
+      className={`piano relative select-none-app ${className}`}
       style={{ height }}
       role="group"
       aria-label="Piano keyboard"
     >
       {/* White keys */}
       <div className="absolute inset-0 flex">
-        {whites.map(({ midi, width: keyWidth }) => {
+        {whites.map(({ midi, left, width: keyWidth }) => {
           const mark = marks?.get(midi)
           const active = isHeld(midi)
           const outside = !inDeviceRange(midi)
+          // Centre the lesson hint in the exposed part of the white key.
+          // Black keys straddle the gaps asymmetrically, especially F sharp.
+          const before = geometry.keys.get(midi - 1)
+          const after = geometry.keys.get(midi + 1)
+          const start = before?.black ? before.left + before.width : left
+          const end = after?.black ? after.left : left + keyWidth
+          const hint = ((start + end) / 2 - left) / keyWidth
           const isC = pitchClass(midi) === 0
           const finger = fingers?.get(midi)
 
@@ -98,16 +127,11 @@ export function PianoKeyboard({
             <button
               key={midi}
               type="button"
-              tabIndex={-1}
+              tabIndex={onKeyDown ? 0 : -1}
               aria-label={noteName(midi)}
-              onPointerDown={(e) => {
-                e.preventDefault()
-                onKeyDown?.(midi)
-              }}
-              onPointerUp={() => onKeyUp?.(midi)}
-              onPointerLeave={(e) => {
-                if (e.buttons > 0) onKeyUp?.(midi)
-              }}
+              aria-pressed={active}
+              data-mark={mark}
+              {...events(midi)}
               className={[
                 // Width comes from the shared geometry, not from flex, so the
                 // keys line up with the falling-note lane exactly.
@@ -121,8 +145,9 @@ export function PianoKeyboard({
                       ? 'bg-ink-300'
                       : 'bg-ink-100 hover:bg-white'
               ].join(' ')}
-              style={{ width: `${keyWidth * 100}%` }}
+              style={{ width: `${keyWidth * 100}%`, '--hint-x': `${hint * 100}%` } as CSSProperties}
             >
+              {shortcuts?.has(midi) && <kbd>{shortcuts.get(midi)}</kbd>}
               {finger !== undefined && (
                 <span className="mb-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink-900 text-[11px] font-bold text-ink-100">
                   {finger}
@@ -131,10 +156,10 @@ export function PianoKeyboard({
               {(showNames || (showCNames && isC)) && (
                 <span
                   className={`text-[10px] font-semibold ${
-                    active || mark ? 'text-ink-900' : 'text-ink-500'
+                    'text-ink-900'
                   }`}
                 >
-                  {showNames ? pitchClassName(midi) : noteName(midi)}
+                  {showNames && !isC ? pitchClassName(midi) : noteName(midi)}
                 </span>
               )}
             </button>
@@ -160,16 +185,11 @@ export function PianoKeyboard({
             <button
               key={midi}
               type="button"
-              tabIndex={-1}
+              tabIndex={onKeyDown ? 0 : -1}
               aria-label={noteName(midi)}
-              onPointerDown={(e) => {
-                e.preventDefault()
-                onKeyDown?.(midi)
-              }}
-              onPointerUp={() => onKeyUp?.(midi)}
-              onPointerLeave={(e) => {
-                if (e.buttons > 0) onKeyUp?.(midi)
-              }}
+              aria-pressed={active}
+              data-mark={mark}
+              {...events(midi)}
               className={[
                 'pointer-events-auto absolute top-0 rounded-b-md border border-ink-950',
                 'transition-colors duration-75 flex flex-col justify-end items-center pb-1',
@@ -183,6 +203,7 @@ export function PianoKeyboard({
               ].join(' ')}
               style={style}
             >
+              {shortcuts?.has(midi) && <kbd>{shortcuts.get(midi)}</kbd>}
               {finger !== undefined && (
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-ink-100 text-[10px] font-bold text-ink-900">
                   {finger}

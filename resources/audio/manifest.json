@@ -1,6 +1,258 @@
 {
   "layers": [
     {
+      "velocity": 2,
+      "dir": "samples/v2",
+      "samples": [
+        {
+          "file": "A0v2.mp3",
+          "midi": 21
+        },
+        {
+          "file": "C1v2.mp3",
+          "midi": 24
+        },
+        {
+          "file": "D#1v2.mp3",
+          "midi": 27
+        },
+        {
+          "file": "F#1v2.mp3",
+          "midi": 30
+        },
+        {
+          "file": "A1v2.mp3",
+          "midi": 33
+        },
+        {
+          "file": "C2v2.mp3",
+          "midi": 36
+        },
+        {
+          "file": "D#2v2.mp3",
+          "midi": 39
+        },
+        {
+          "file": "F#2v2.mp3",
+          "midi": 42
+        },
+        {
+          "file": "A2v2.mp3",
+          "midi": 45
+        },
+        {
+          "file": "C3v2.mp3",
+          "midi": 48
+        },
+        {
+          "file": "D#3v2.mp3",
+          "midi": 51
+        },
+        {
+          "file": "F#3v2.mp3",
+          "midi": 54
+        },
+        {
+          "file": "A3v2.mp3",
+          "midi": 57
+        },
+        {
+          "file": "C4v2.mp3",
+          "midi": 60
+        },
+        {
+          "file": "D#4v2.mp3",
+          "midi": 63
+        },
+        {
+          "file": "F#4v2.mp3",
+          "midi": 66
+        },
+        {
+          "file": "A4v2.mp3",
+          "midi": 69
+        },
+        {
+          "file": "C5v2.mp3",
+          "midi": 72
+        },
+        {
+          "file": "D#5v2.mp3",
+          "midi": 75
+        },
+        {
+          "file": "F#5v2.mp3",
+          "midi": 78
+        },
+        {
+          "file": "A5v2.mp3",
+          "midi": 81
+        },
+        {
+          "file": "C6v2.mp3",
+          "midi": 84
+        },
+        {
+          "file": "D#6v2.mp3",
+          "midi": 87
+        },
+        {
+          "file": "F#6v2.mp3",
+          "midi": 90
+        },
+        {
+          "file": "A6v2.mp3",
+          "midi": 93
+        },
+        {
+          "file": "C7v2.mp3",
+          "midi": 96
+        },
+        {
+          "file": "D#7v2.mp3",
+          "midi": 99
+        },
+        {
+          "file": "F#7v2.mp3",
+          "midi": 102
+        },
+        {
+          "file": "A7v2.mp3",
+          "midi": 105
+        },
+        {
+          "file": "C8v2.mp3",
+          "midi": 108
+        }
+      ]
+    },
+    {
+      "velocity": 6,
+      "dir": "samples/v6",
+      "samples": [
+        {
+          "file": "A0v6.mp3",
+          "midi": 21
+        },
+        {
+          "file": "C1v6.mp3",
+          "midi": 24
+        },
+        {
+          "file": "D#1v6.mp3",
+          "midi": 27
+        },
+        {
+          "file": "F#1v6.mp3",
+          "midi": 30
+        },
+        {
+          "file": "A1v6.mp3",
+          "midi": 33
+        },
+        {
+          "file": "C2v6.mp3",
+          "midi": 36
+        },
+        {
+          "file": "D#2v6.mp3",
+          "midi": 39
+        },
+        {
+          "file": "F#2v6.mp3",
+          "midi": 42
+        },
+        {
+          "file": "A2v6.mp3",
+          "midi": 45
+        },
+        {
+          "file": "C3v6.mp3",
+          "midi": 48
+        },
+        {
+          "file": "D#3v6.mp3",
+          "midi": 51
+        },
+        {
+          "file": "F#3v6.mp3",
+          "midi": 54
+        },
+        {
+          "file": "A3v6.mp3",
+          "midi": 57
+        },
+        {
+          "file": "C4v6.mp3",
+          "midi": 60
+        },
+        {
+          "file": "D#4v6.mp3",
+          "midi": 63
+        },
+        {
+          "file": "F#4v6.mp3",
+          "midi": 66
+        },
+        {
+          "file": "A4v6.mp3",
+          "midi": 69
+        },
+        {
+          "file": "C5v6.mp3",
+          "midi": 72
+        },
+        {
+          "file": "D#5v6.mp3",
+          "midi": 75
+        },
+        {
+          "file": "F#5v6.mp3",
+          "midi": 78
+        },
+        {
+          "file": "A5v6.mp3",
+          "midi": 81
+        },
+        {
+          "file": "C6v6.mp3",
+          "midi": 84
+        },
+        {
+          "file": "D#6v6.mp3",
+          "midi": 87
+        },
+        {
+          "file": "F#6v6.mp3",
+          "midi": 90
+        },
+        {
+          "file": "A6v6.mp3",
+          "midi": 93
+        },
+        {
+          "file": "C7v6.mp3",
+          "midi": 96
+        },
+        {
+          "file": "D#7v6.mp3",
+          "midi": 99
+        },
+        {
+          "file": "F#7v6.mp3",
+          "midi": 102
+        },
+        {
+          "file": "A7v6.mp3",
+          "midi": 105
+        },
+        {
+          "file": "C8v6.mp3",
+          "midi": 108
+        }
+      ]
+    },
+    {
       "velocity": 10,
       "dir": "samples/v10",
       "samples": [
@@ -125,6 +377,258 @@
           "midi": 108
         }
       ]
+    },
+    {
+      "velocity": 14,
+      "dir": "samples/v14",
+      "samples": [
+        {
+          "file": "A0v14.mp3",
+          "midi": 21
+        },
+        {
+          "file": "C1v14.mp3",
+          "midi": 24
+        },
+        {
+          "file": "D#1v14.mp3",
+          "midi": 27
+        },
+        {
+          "file": "F#1v14.mp3",
+          "midi": 30
+        },
+        {
+          "file": "A1v14.mp3",
+          "midi": 33
+        },
+        {
+          "file": "C2v14.mp3",
+          "midi": 36
+        },
+        {
+          "file": "D#2v14.mp3",
+          "midi": 39
+        },
+        {
+          "file": "F#2v14.mp3",
+          "midi": 42
+        },
+        {
+          "file": "A2v14.mp3",
+          "midi": 45
+        },
+        {
+          "file": "C3v14.mp3",
+          "midi": 48
+        },
+        {
+          "file": "D#3v14.mp3",
+          "midi": 51
+        },
+        {
+          "file": "F#3v14.mp3",
+          "midi": 54
+        },
+        {
+          "file": "A3v14.mp3",
+          "midi": 57
+        },
+        {
+          "file": "C4v14.mp3",
+          "midi": 60
+        },
+        {
+          "file": "D#4v14.mp3",
+          "midi": 63
+        },
+        {
+          "file": "F#4v14.mp3",
+          "midi": 66
+        },
+        {
+          "file": "A4v14.mp3",
+          "midi": 69
+        },
+        {
+          "file": "C5v14.mp3",
+          "midi": 72
+        },
+        {
+          "file": "D#5v14.mp3",
+          "midi": 75
+        },
+        {
+          "file": "F#5v14.mp3",
+          "midi": 78
+        },
+        {
+          "file": "A5v14.mp3",
+          "midi": 81
+        },
+        {
+          "file": "C6v14.mp3",
+          "midi": 84
+        },
+        {
+          "file": "D#6v14.mp3",
+          "midi": 87
+        },
+        {
+          "file": "F#6v14.mp3",
+          "midi": 90
+        },
+        {
+          "file": "A6v14.mp3",
+          "midi": 93
+        },
+        {
+          "file": "C7v14.mp3",
+          "midi": 96
+        },
+        {
+          "file": "D#7v14.mp3",
+          "midi": 99
+        },
+        {
+          "file": "F#7v14.mp3",
+          "midi": 102
+        },
+        {
+          "file": "A7v14.mp3",
+          "midi": 105
+        },
+        {
+          "file": "C8v14.mp3",
+          "midi": 108
+        }
+      ]
+    },
+    {
+      "velocity": 16,
+      "dir": "samples/v16",
+      "samples": [
+        {
+          "file": "A0v16.mp3",
+          "midi": 21
+        },
+        {
+          "file": "C1v16.mp3",
+          "midi": 24
+        },
+        {
+          "file": "D#1v16.mp3",
+          "midi": 27
+        },
+        {
+          "file": "F#1v16.mp3",
+          "midi": 30
+        },
+        {
+          "file": "A1v16.mp3",
+          "midi": 33
+        },
+        {
+          "file": "C2v16.mp3",
+          "midi": 36
+        },
+        {
+          "file": "D#2v16.mp3",
+          "midi": 39
+        },
+        {
+          "file": "F#2v16.mp3",
+          "midi": 42
+        },
+        {
+          "file": "A2v16.mp3",
+          "midi": 45
+        },
+        {
+          "file": "C3v16.mp3",
+          "midi": 48
+        },
+        {
+          "file": "D#3v16.mp3",
+          "midi": 51
+        },
+        {
+          "file": "F#3v16.mp3",
+          "midi": 54
+        },
+        {
+          "file": "A3v16.mp3",
+          "midi": 57
+        },
+        {
+          "file": "C4v16.mp3",
+          "midi": 60
+        },
+        {
+          "file": "D#4v16.mp3",
+          "midi": 63
+        },
+        {
+          "file": "F#4v16.mp3",
+          "midi": 66
+        },
+        {
+          "file": "A4v16.mp3",
+          "midi": 69
+        },
+        {
+          "file": "C5v16.mp3",
+          "midi": 72
+        },
+        {
+          "file": "D#5v16.mp3",
+          "midi": 75
+        },
+        {
+          "file": "F#5v16.mp3",
+          "midi": 78
+        },
+        {
+          "file": "A5v16.mp3",
+          "midi": 81
+        },
+        {
+          "file": "C6v16.mp3",
+          "midi": 84
+        },
+        {
+          "file": "D#6v16.mp3",
+          "midi": 87
+        },
+        {
+          "file": "F#6v16.mp3",
+          "midi": 90
+        },
+        {
+          "file": "A6v16.mp3",
+          "midi": 93
+        },
+        {
+          "file": "C7v16.mp3",
+          "midi": 96
+        },
+        {
+          "file": "D#7v16.mp3",
+          "midi": 99
+        },
+        {
+          "file": "F#7v16.mp3",
+          "midi": 102
+        },
+        {
+          "file": "A7v16.mp3",
+          "midi": 105
+        },
+        {
+          "file": "C8v16.mp3",
+          "midi": 108
+        }
+      ]
     }
   ],
   "attribution": {
@@ -134,5 +638,227 @@
     "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
     "source": "https://archive.org/details/SalamanderGrandPianoV3",
     "repackagedBy": "Jan Forst (darosh) — @audio-samples/piano-mp3-velocity*, MIT"
+  },
+  "electric": {
+    "electric": [
+      {
+        "velocity": 60,
+        "dir": "samples/electric",
+        "samples": [
+          {
+            "file": "F#1v60.flac",
+            "midi": 30
+          },
+          {
+            "file": "C2v60.flac",
+            "midi": 36
+          },
+          {
+            "file": "F#2v60.flac",
+            "midi": 42
+          },
+          {
+            "file": "C3v60.flac",
+            "midi": 48
+          },
+          {
+            "file": "F#3v60.flac",
+            "midi": 54
+          },
+          {
+            "file": "C4v60.flac",
+            "midi": 60
+          },
+          {
+            "file": "F#4v60.flac",
+            "midi": 66
+          },
+          {
+            "file": "C5v60.flac",
+            "midi": 72
+          },
+          {
+            "file": "F#5v60.flac",
+            "midi": 78
+          },
+          {
+            "file": "C6v60.flac",
+            "midi": 84
+          },
+          {
+            "file": "F#6v60.flac",
+            "midi": 90
+          },
+          {
+            "file": "C7v60.flac",
+            "midi": 96
+          }
+        ]
+      },
+      {
+        "velocity": 80,
+        "dir": "samples/electric",
+        "samples": [
+          {
+            "file": "F#1v80.flac",
+            "midi": 30
+          },
+          {
+            "file": "C2v80.flac",
+            "midi": 36
+          },
+          {
+            "file": "F#2v80.flac",
+            "midi": 42
+          },
+          {
+            "file": "C3v80.flac",
+            "midi": 48
+          },
+          {
+            "file": "F#3v80.flac",
+            "midi": 54
+          },
+          {
+            "file": "C4v80.flac",
+            "midi": 60
+          },
+          {
+            "file": "F#4v80.flac",
+            "midi": 66
+          },
+          {
+            "file": "C5v80.flac",
+            "midi": 72
+          },
+          {
+            "file": "F#5v80.flac",
+            "midi": 78
+          },
+          {
+            "file": "C6v80.flac",
+            "midi": 84
+          },
+          {
+            "file": "F#6v80.flac",
+            "midi": 90
+          },
+          {
+            "file": "C7v80.flac",
+            "midi": 96
+          }
+        ]
+      },
+      {
+        "velocity": 100,
+        "dir": "samples/electric",
+        "samples": [
+          {
+            "file": "F#1v100.flac",
+            "midi": 30
+          },
+          {
+            "file": "C2v100.flac",
+            "midi": 36
+          },
+          {
+            "file": "F#2v100.flac",
+            "midi": 42
+          },
+          {
+            "file": "C3v100.flac",
+            "midi": 48
+          },
+          {
+            "file": "F#3v100.flac",
+            "midi": 54
+          },
+          {
+            "file": "C4v100.flac",
+            "midi": 60
+          },
+          {
+            "file": "F#4v100.flac",
+            "midi": 66
+          },
+          {
+            "file": "C5v100.flac",
+            "midi": 72
+          },
+          {
+            "file": "F#5v100.flac",
+            "midi": 78
+          },
+          {
+            "file": "C6v100.flac",
+            "midi": 84
+          },
+          {
+            "file": "F#6v100.flac",
+            "midi": 90
+          },
+          {
+            "file": "C7v100.flac",
+            "midi": 96
+          }
+        ]
+      }
+    ],
+    "bright": [
+      {
+        "velocity": 80,
+        "dir": "samples/bright",
+        "samples": [
+          {
+            "file": "F#1v80.flac",
+            "midi": 30
+          },
+          {
+            "file": "C2v80.flac",
+            "midi": 36
+          },
+          {
+            "file": "F#2v80.flac",
+            "midi": 42
+          },
+          {
+            "file": "C3v80.flac",
+            "midi": 48
+          },
+          {
+            "file": "F#3v80.flac",
+            "midi": 54
+          },
+          {
+            "file": "C4v80.flac",
+            "midi": 60
+          },
+          {
+            "file": "F#4v80.flac",
+            "midi": 66
+          },
+          {
+            "file": "C5v80.flac",
+            "midi": 72
+          },
+          {
+            "file": "F#5v80.flac",
+            "midi": 78
+          },
+          {
+            "file": "C6v80.flac",
+            "midi": 84
+          },
+          {
+            "file": "F#6v80.flac",
+            "midi": 90
+          },
+          {
+            "file": "C7v80.flac",
+            "midi": 96
+          }
+        ]
+      }
+    ]
   }
 }

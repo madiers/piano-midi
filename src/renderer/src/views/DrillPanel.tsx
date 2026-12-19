@@ -26,6 +26,10 @@ export interface DrillPanelProps {
 export function DrillPanel({ lesson, exercise, onComplete }: DrillPanelProps): React.JSX.Element {
   const drill = useDrillRunner(exercise, onComplete)
   const { prompt, status } = drill
+  const startOver = () => {
+    drill.reset()
+    drill.start()
+  }
 
   // A one-note phrase, so note-reading prompts use the same engraving as
   // everything else rather than a second, subtly different renderer.
@@ -68,10 +72,7 @@ export function DrillPanel({ lesson, exercise, onComplete }: DrillPanelProps): R
           {drill.correct} right, {drill.wrong} wrong — {Math.round(drill.score * 100)}%
         </p>
         <button
-          onClick={() => {
-            drill.reset()
-            drill.start()
-          }}
+          onClick={startOver}
           className="mt-4 rounded-lg border border-ink-600 bg-ink-800 px-4 py-2 text-sm text-ink-200 hover:bg-ink-700"
         >
           Go again
@@ -90,6 +91,10 @@ export function DrillPanel({ lesson, exercise, onComplete }: DrillPanelProps): R
           <span className="text-good-500">{drill.correct} right</span>
           {drill.wrong > 0 && <span className="ml-2 text-bad-500">{drill.wrong} wrong</span>}
         </span>
+        <div className="flex gap-2">
+          <button className="minor" onClick={startOver}>Start over</button>
+          <button className="minor" onClick={drill.reset}>Stop</button>
+        </div>
       </div>
 
       <div className="min-h-[180px]">
@@ -225,6 +230,7 @@ export function DrillPanel({ lesson, exercise, onComplete }: DrillPanelProps): R
 
       <div className="mt-2 flex gap-2">
         <button
+          disabled={status !== 'prompting'}
           onClick={drill.skip}
           className="rounded border border-ink-600 bg-ink-800 px-3 py-1.5 text-xs text-ink-400 hover:bg-ink-700"
         >

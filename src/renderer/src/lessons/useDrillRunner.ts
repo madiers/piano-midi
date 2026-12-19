@@ -83,7 +83,21 @@ export function useDrillRunner(
   const promptRef = useRef<DrillPrompt | null>(null)
   promptRef.current = prompt
   const attemptRef = useRef<number[]>([])
-  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const timers = useRef(new Set<number>())
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer)
+      fn()
+    }, ms)
+    timers.current.add(timer)
+  }, [])
+
+  const cancelPending = useCallback(() => {
+    for (const timer of timers.current) window.clearTimeout(timer)
+    timers.current.clear()
+    audio.allNotesOff()
+  }, [audio])
 
   const pick = useCallback(<T,>(items: readonly T[]): T => {
     return items[Math.floor(rngRef.current() * items.length)]!
@@ -145,11 +159,11 @@ export function useDrillRunner(
         const [a, b] = current.heard
         const harmonic = exercise.direction === 'harmonic'
         audio.noteOn(a, 80)
-        window.setTimeout(() => audio.noteOff(a), harmonic ? 1200 : 600)
-        window.setTimeout(
+        schedule(() => audio.noteOff(a, 'short'), harmonic ? 1200 : 600)
+        schedule(
           () => {
             audio.noteOn(b, 80)
-            window.setTimeout(() => audio.noteOff(b), 900)
+            schedule(() => audio.noteOff(b, 'short'), 900)
           },
           harmonic ? 0 : 700
         )
@@ -159,11 +173,11 @@ export function useDrillRunner(
         void audio.resume()
         for (const midi of current.expected) {
           audio.noteOn(midi, 78)
-          window.setTimeout(() => audio.noteOff(midi), 1400)
+          schedule(() => audio.noteOff(midi, 'short'), 1400)
         }
       }
     },
-    [audio, exercise]
+    [audio, exercise, schedule]
   )
 
   const nextRound = useCallback(
@@ -180,9 +194,9 @@ export function useDrillRunner(
       setHint(null)
       setStatus('prompting')
       // Let the UI paint before the audio prompt sounds.
-      window.setTimeout(() => playPrompt(next), 250)
+      schedule(() => playPrompt(next), 250)
     },
-    [makePrompt, playPrompt, totalRounds]
+    [makePrompt, playPrompt, totalRounds, schedule]
   )
 
   const start = useCallback(() => {
@@ -192,7 +206,10 @@ export function useDrillRunner(
   }, [nextRound])
 
   const reset = useCallback(() => {
-    if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    cancelPending()
+    statusRef.current = 'idle'
+    promptRef.current = null
+    attemptRef.current = []
     seedRef.current = randomSeed()
     rngRef.current = makeRng(seedRef.current)
     setStatus('idle')
@@ -202,7 +219,7 @@ export function useDrillRunner(
     setWrong(0)
     setAttempt([])
     setHint(null)
-  }, [])
+  }, [cancelPending])
 
   const skip = useCallback(() => {
     setWrong((n) => n + 1)
@@ -295,10 +312,11 @@ export function useDrillRunner(
         current
       )
 
+      statusRef.current = ok ? 'correct' : 'wrong'
       if (ok) {
         setCorrect((n) => n + 1)
         setStatus('correct')
-        advanceTimer.current = setTimeout(() => nextRound(current.index + 1), 700)
+        schedule(() => nextRound(current.index + 1), 700)
       } else {
         setWrong((n) => n + 1)
         setStatus('wrong')
@@ -306,14 +324,14 @@ export function useDrillRunner(
         if (needed === 1) kind = classifyError(candidate[0]!, current.expected[0]!)
         setHint(needed === 1 ? ERROR_HINTS[kind] : 'Not quite — listen again and try once more.')
         // Let them see the mistake, then re-ask the SAME prompt.
-        advanceTimer.current = setTimeout(() => {
+        schedule(() => {
           attemptRef.current = []
           setAttempt([])
           setStatus('prompting')
         }, 1400)
       }
     })
-  }, [addMidiTap, exercise, judge, nextRound])
+  }, [addMidiTap, exercise, judge, nextRound, schedule])
 
   useEffect(() => {
     if (status === 'finished') {
@@ -324,11 +342,7 @@ export function useDrillRunner(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])
 
-  useEffect(() => {
-    return () => {
-      if (advanceTimer.current) clearTimeout(advanceTimer.current)
-    }
-  }, [])
+  useEffect(() => cancelPending, [cancelPending])
 
   const score = useMemo(() => {
     const total = correct + wrong

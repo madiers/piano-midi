@@ -92,7 +92,7 @@ export interface UnitProgressSummary {
 }
 
 export function summariseUnit(unit: Unit, progress: UserProgress): UnitProgressSummary {
-  const gradeable = unit.lessons.filter((l) => l.kind !== 'concept')
+  const gradeable = unit.lessons.filter((l) => l.exercise && !['calibration', 'freePlay'].includes(l.exercise.kind))
   let completed = 0
   let stars = 0
 

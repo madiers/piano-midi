@@ -51,6 +51,7 @@ export default defineConfig({
       }
     },
     build: {
+      minify: 'esbuild',
       rollupOptions: {
         input: { index: resolve('src/renderer/index.html') }
       }

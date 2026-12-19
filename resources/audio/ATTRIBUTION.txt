@@ -12,3 +12,8 @@ which are MIT licensed. The underlying recordings remain CC BY 3.0.
 
 No changes were made to the recordings other than selecting a subset
 of velocity layers for distribution size.
+
+FreePats FM Piano 1 and 2, by Roberto for the FreePats project
+https://github.com/freepats/fm-piano1
+https://github.com/freepats/fm-piano2
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/

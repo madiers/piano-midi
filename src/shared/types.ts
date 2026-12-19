@@ -105,7 +105,12 @@ export interface AppSettings {
      * nothing audibly for beginner exercises and cuts resident audio by ~60%.
      */
     sampleTailSeconds: number
+    /** Damping after a player lifts a key without the sustain pedal. */
+    keyRelease: 'short' | 'natural' | 'ring'
     engine: 'samples' | 'synth'
+    instrument: 'grand' | 'electric' | 'bright'
+    room: number
+    tone: number
   }
   practice: {
     gradingProfile: GradingProfileId
@@ -140,7 +145,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
     masterVolume: 0.8,
     metronomeVolume: 0.5,
     sampleTailSeconds: 6,
-    engine: 'samples'
+    keyRelease: 'ring',
+    engine: 'samples',
+    instrument: 'grand',
+    room: 0.18,
+    tone: 0.5
   },
   practice: {
     gradingProfile: 'beginner',
@@ -169,6 +178,7 @@ export interface LessonResult {
   attempts: number
   /** Highest tempo step at which the lesson was passed. */
   bestTempoPercent: number
+  passedRounds?: number
   completed: boolean
   lastPlayedAt: string
 }
@@ -430,6 +440,7 @@ export interface PhraseGeneratorSpec {
    * the same instant, which nobody can play.
    */
   handSplit?: number
+  alternateHands?: boolean
 }
 
 // -------------------------------------------------------------------- lessons

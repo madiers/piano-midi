@@ -40,7 +40,7 @@ export interface AppInfo {
   electron: string
   chrome: string
   node: string
-  platform: NodeJS.Platform
+  platform: string
   arch: string
   isPackaged: boolean
   /** Where the samples live, as an asset:// URL base. */
@@ -91,6 +91,7 @@ export interface AudioLayer {
 
 export interface AudioManifest {
   layers: AudioLayer[]
+  electric?: Record<"electric" | "bright", AudioLayer[]>
   attribution: {
     name: string
     author: string

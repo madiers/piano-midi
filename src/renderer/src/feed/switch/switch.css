@@ -1,0 +1,161 @@
+.fs-switch {
+  /* The thumb stays white on both tracks, like a physical toggle. */
+  --fs-switch-thumb: #ffffff;
+  --fs-switch-off: var(--fs-line-strong);
+  --fs-switch-on: var(--fs-accent);
+  --fs-switch-thumb-shadow: var(--fs-shadow-sm);
+
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fs-fg);
+  font-family: var(--fs-font-sans);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: var(--fs-r-pill);
+}
+
+.fs-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.fs-switch--row {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 2px;
+  border-radius: var(--fs-r-sm);
+}
+
+.fs-switch--label-end {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+.fs-switch__track {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: var(--fs-r-pill);
+  background: var(--fs-switch-off);
+  /* Colour survives reduced motion (--fs-dur-fade), so the flip still reads. */
+  transition: background-color var(--fs-dur-fade) var(--fs-ease-out);
+}
+
+/* A small switch keeps its look but grows an invisible hit area. */
+.fs-switch:not(.fs-switch--row) .fs-switch__track::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - var(--fs-hit-target)) / 2));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fs-switch:not(:disabled):hover .fs-switch__track:not([data-on]) {
+    background: color-mix(in oklab, var(--fs-switch-off), var(--fs-fg) 8%);
+  }
+}
+
+.fs-switch__track[data-on] {
+  background: var(--fs-switch-on);
+}
+
+.fs-switch__thumb {
+  position: absolute;
+  left: 0;
+  will-change: transform;
+}
+
+/* The visible thumb: a flat fill with a hairline rim. It is a child so it can
+   squash on landing without fighting the travel animation. */
+.fs-switch__face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--fs-r-pill);
+  background: var(--fs-switch-thumb);
+  box-shadow:
+    inset 0 0 0 1px var(--fs-line-strong),
+    var(--fs-switch-thumb-shadow);
+}
+
+.fs-switch__mark {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  transition: opacity var(--fs-dur-fade) var(--fs-ease-out);
+}
+
+/* "On" is a short bar, "off" a small ring, like the accessibility labels on a phone. */
+.fs-switch__mark--on {
+  width: 1.5px;
+  height: 38%;
+  border-radius: var(--fs-r-pill);
+  background: var(--fs-accent-fg);
+  opacity: 0;
+}
+
+.fs-switch__mark--off {
+  width: 22%;
+  aspect-ratio: 1;
+  max-width: 7px;
+  border: 1.5px solid var(--fs-fg-subtle);
+  border-radius: var(--fs-r-pill);
+}
+
+.fs-switch__track[data-on] .fs-switch__mark--on {
+  opacity: 0.9;
+}
+
+.fs-switch__track[data-on] .fs-switch__mark--off {
+  opacity: 0;
+}
+
+/* The ring goes around the track (the part that looks like the control), as
+   an outline so forced-colours mode keeps it. */
+.fs-switch:focus-visible {
+  outline: none;
+}
+
+.fs-switch:focus-visible .fs-switch__track {
+  outline: var(--fs-focus-outline);
+  outline-offset: var(--fs-focus-offset);
+}
+
+.fs-switch__text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fs-switch--label-end .fs-switch__text {
+  flex: 0 1 auto;
+}
+
+.fs-switch__label {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--fs-fg);
+}
+
+.fs-switch__description {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--fs-fg-muted);
+}
+
+.fs-switch--sm .fs-switch__label {
+  font-size: 14px;
+}
+
+.fs-switch--sm .fs-switch__description {
+  font-size: 12.5px;
+}

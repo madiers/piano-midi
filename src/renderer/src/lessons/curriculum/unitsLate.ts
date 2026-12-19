@@ -7,6 +7,7 @@
  * controller. F fits; G needs an anchor change. Hardware wins.
  */
 
+import { cadence, accompaniment, firstDuet, chordChanges } from './pieces'
 import type { Unit } from '@shared/types'
 import {
   LH_C_POSITION,
@@ -39,6 +40,8 @@ export const UNIT_8: Unit = makeUnit(
     },
     {
       title: 'Tap eighths',
+      minTempoPercent: 60,
+      blocks: [text('Count “one and two and three and four and”. Tap any key on the written notes and keep counting through rests.')],
       kind: 'drill',
       exercise: { kind: 'rhythmTap', rounds: 2, generator: { bars: 4, timeSignature: [4, 4], tempoBpm: 66, keySignatureFifths: 0, pool: [60], hand: 'right', durations: [0.5, 1, 2], maxLeap: 1, restProbability: 0.05 } }
     },
@@ -69,11 +72,11 @@ export const UNIT_8: Unit = makeUnit(
       minTempoPercent: 60,
       blocks: [
         text(
-          'This is the hardest jump in the whole course, so it gets its own lesson and a gentler tempo.\n\nThe left hand holds whole notes while the right hand moves. One hand doing something slow under another doing something faster is genuinely difficult at first — your hands will want to copy each other. Start in wait mode, and do not rush to full speed.',
-          'Expect this to feel impossible for a few minutes'
+          'In the first four bars, play both hands on beat one. Keep the left key down while the right hand changes on beat three. In bar five, the right hand starts moving twice as fast. Try the first bar in Wait mode before adding the pulse.',
+          'Hold the bass for four beats'
         )
       ],
-      exercise: { kind: 'sightRead', staffOnly: true, rounds: 3, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 60, keySignatureFifths: 0, pool: BOTH_C_POSITIONS, hand: 'both', durations: [1, 2, 4], maxLeap: 2, restProbability: 0.05 } }
+      exercise: { kind: 'playAlong', phrase: firstDuet }
     }
   ]
 )
@@ -199,7 +202,7 @@ export const UNIT_10: Unit = makeUnit(
       srsAtoms: ['inversion']
     },
     {
-      title: 'Play all three inversions',
+      title: 'Root position and two inversions',
       kind: 'drill',
       requiredRange: [48, 72],
       exercise: { kind: 'chordBuild', roots: [48, 53, 55], qualities: ['major'], inversions: [0, 1, 2], inversionPolicy: 'exact', byEar: false, rounds: 9 }
@@ -210,7 +213,8 @@ export const UNIT_10: Unit = makeUnit(
       hands: 'both',
       requiredRange: [48, 72],
       minTempoPercent: 60,
-      exercise: { kind: 'sightRead', staffOnly: true, rounds: 2, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 63, keySignatureFifths: 0, pool: BOTH_C_POSITIONS, hand: 'both', durations: [1, 2, 4], maxLeap: 2, restProbability: 0.05, maxChordSize: 3 } }
+      blocks: [text('Play the left-hand chord on beat one and hold it for four beats. Sing the top line first. Add the right hand when you can change chords without stopping.')],
+      exercise: { kind: 'playAlong', phrase: accompaniment(false) }
     }
   ]
 )
@@ -228,7 +232,7 @@ export const UNIT_11: Unit = makeUnit(
       newConcepts: ['I chord', 'IV chord', 'V7 chord'],
       blocks: [
         text(
-          'Build a triad on the 1st, 4th and 5th degrees of a scale and you get the three chords that carry an enormous amount of music. In C major they are C, F and G7.\n\nThey are written with Roman numerals — I, IV and V7 — because the pattern is the same in every key. Learn the shape once and it transfers.'
+          'In C major, build triads on C, F and G. Add the seventh above G, an F, to turn the G triad into G7. Listen to how strongly that extra note pulls the chord back toward C.\n\nThey are written with Roman numerals — I, IV and V7 — because the pattern is the same in every key. Learn the shape once and it transfers.'
         )
       ],
       srsAtoms: ['primary-chords']
@@ -252,12 +256,9 @@ export const UNIT_11: Unit = makeUnit(
       title: 'Chord changes',
       kind: 'drill',
       hands: 'left',
-      requiredRange: [48, 67],
-      blocks: [text('The app calls a chord; you play it. Speed of the change matters as much as accuracy.')],
-      // Root position and first inversion only: second inversions of G push the
-      // top note past the keyboard, and the point of this lesson is compact
-      // voicings that stay under one hand anyway.
-      exercise: { kind: 'chordBuild', roots: [48, 53, 55], qualities: ['major', 'dominant7'], inversions: [0, 1], inversionPolicy: 'any-inversion', byEar: false, rounds: 12 }
+      requiredRange: [48, 59],
+      blocks: [text('Use C–E–G, C–F–A and F–G–B. Hold each shape for two beats. Follow I–IV, I–V7, IV–V7, I–I. In Wait mode, build each shape one key at a time. Then aim to land all three together.')],
+      exercise: { kind: 'playAlong', phrase: chordChanges('C') }
     },
     {
       title: 'Broken chords',
@@ -276,7 +277,8 @@ export const UNIT_11: Unit = makeUnit(
       hands: 'left',
       requiredRange: [48, 59],
       minTempoPercent: 60,
-      exercise: { kind: 'sightRead', staffOnly: true, rounds: 2, generator: { bars: 8, timeSignature: [4, 4], tempoBpm: 63, keySignatureFifths: 0, pool: [48, 52, 53, 55, 57, 59], hand: 'left', durations: [1, 2, 4], maxLeap: 2, restProbability: 0, maxChordSize: 3 } }
+      blocks: [text('Play one chord per bar. Follow I, IV, I, V7, then I, IV, V7, I. Count four beats before moving. Aim to land all three notes at once.')],
+      exercise: { kind: 'playAlong', phrase: cadence }
     },
     {
       title: 'Melody and accompaniment',
@@ -284,8 +286,8 @@ export const UNIT_11: Unit = makeUnit(
       hands: 'both',
       requiredRange: [48, 72],
       minTempoPercent: 60,
-      blocks: [text('Right hand carries the tune; left hand plays broken chords underneath. This is real piano playing.')],
-      exercise: { kind: 'sightRead', staffOnly: true, rounds: 3, generator: { bars: 16, timeSignature: [4, 4], tempoBpm: 60, keySignatureFifths: 0, pool: BOTH_C_POSITIONS, hand: 'both', durations: [0.5, 1, 2], maxLeap: 2, restProbability: 0.05 } }
+      blocks: [text('Return to the melody from Unit 10. This time, break the left-hand chord into low, high, middle, high. Keep the accompaniment softer than the tune.')],
+      exercise: { kind: 'playAlong', phrase: accompaniment(true) }
     }
   ]
 )
@@ -336,7 +338,7 @@ export const UNIT_12: Unit = makeUnit(
       exercise: { kind: 'scaleRun', tonicMidi: 60, scaleType: 'major', octaves: 1, hands: 'right', tempoBpm: 60, gradeEvenness: true, rounds: 3 }
     },
     {
-      title: 'Left-hand thumb-under',
+      title: 'Left-hand crossover',
       kind: 'drill',
       hands: 'left',
       requiredRange: [48, 60],
@@ -350,6 +352,7 @@ export const UNIT_12: Unit = makeUnit(
     },
     {
       title: 'Evenness',
+      minTempoPercent: 60,
       kind: 'drill',
       hands: 'right',
       requiredRange: [60, 72],
@@ -378,7 +381,7 @@ export const UNIT_12: Unit = makeUnit(
       minTempoPercent: 60,
       blocks: [
         text(
-          'C3 all the way to C5 — the entire span of your keyboard in one run. Two thumb crossings going up, two coming down.\n\nOn a full-size piano this run simply keeps going. What you are learning here is the pattern, and the pattern does not change; there is just more of it.'
+          'C3 all the way to C5 — the entire span of your keyboard in one run. On the way up, pass your thumb under at F3, C4 and F4. Finish with finger 5 on C5.\n\nOn a full-size piano this run simply keeps going. What you are learning here is the pattern, and the pattern does not change; there is just more of it.'
         )
       ],
       exercise: { kind: 'scaleRun', tonicMidi: 48, scaleType: 'major', octaves: 2, hands: 'right', tempoBpm: 54, gradeEvenness: true, rounds: 3 }
@@ -409,7 +412,7 @@ export const UNIT_13: Unit = makeUnit(
       newConcepts: ['anchor change'],
       blocks: [
         text(
-          'F major needs room below Middle C that a C3-anchored keyboard does not have, so this unit moves down one octave: your lowest key becomes C2.\n\nUse your keyboard\'s Octave − button, or the octave control at the top of the window, then play your lowest key so the app can confirm the shift landed where it should.',
+          'F major needs room below Middle C that a C3-anchored keyboard does not have, so this unit moves down one octave: your lowest key becomes C2.\n\nUse your keyboard\'s Octave − button, or the octave shift in the lesson, then play your lowest key so the app can confirm the shift landed where it should.',
           'Moving the window, not the music'
         )
       ]
@@ -436,10 +439,9 @@ export const UNIT_13: Unit = makeUnit(
       title: 'Primary chords in F',
       kind: 'drill',
       hands: 'left',
-      requiredRange: [41, 60],
-      blocks: [text('The same I-IV-V7 relationship you learned in C, transplanted to F.')],
-      // Second inversions of B-flat and C7 climb above the LOW anchor's ceiling.
-      exercise: { kind: 'chordBuild', roots: [41, 46, 48], qualities: ['major', 'dominant7'], inversions: [0, 1], inversionPolicy: 'any-inversion', byEar: false, rounds: 10 }
+      requiredRange: [41, 52],
+      blocks: [text('Use F–A–C, F–B♭–D and B♭–C–E. Hold each shape for two beats. Follow I–IV, I–V7, IV–V7, I–I. In Wait mode, build each shape one key at a time. Then aim to land all three together.')],
+      exercise: { kind: 'playAlong', phrase: chordChanges('F') }
     },
     {
       title: 'Two pieces in F',
@@ -447,7 +449,7 @@ export const UNIT_13: Unit = makeUnit(
       hands: 'both',
       requiredRange: [41, 60],
       minTempoPercent: 60,
-      exercise: { kind: 'sightRead', staffOnly: true, rounds: 2, generator: { bars: 16, timeSignature: [4, 4], tempoBpm: 63, keySignatureFifths: -1, pool: [41, 43, 45, 46, 48, 53, 55, 57, 58, 60], hand: 'both', durations: [0.5, 1, 2, 4], maxLeap: 2, restProbability: 0.05 } }
+      exercise: { kind: 'sightRead', staffOnly: true, rounds: 2, generator: { bars: 16, timeSignature: [4, 4], tempoBpm: 63, keySignatureFifths: -1, pool: [41, 43, 45, 46, 48, 53, 55, 57, 58, 60], handSplit: 53, hand: 'both', durations: [0.5, 1, 2, 4], maxLeap: 2, restProbability: 0.05 } }
     }
   ]
 )
@@ -494,7 +496,7 @@ export const UNIT_14: Unit = makeUnit(
       newConcepts: ['transposition'],
       blocks: [
         text(
-          'Take the I-IV-V7 progression from Unit 11 and play it in G instead of C. The shapes are identical; only the starting note moves.\n\nThis is the moment Roman numerals pay off. I-IV-V7 means the same thing in every key, and once the pattern is in your hands you can move it anywhere.'
+          'Take the I-IV-V7 progression from Unit 11 and play it in G instead of C. The roots become G, C and D. For D7, remember the F sharp in the key signature.\n\nThis is the moment Roman numerals pay off. I-IV-V7 means the same thing in every key, and once the pattern is in your hands you can move it anywhere.'
         )
       ],
       srsAtoms: ['transposition']
@@ -525,7 +527,7 @@ export const UNIT_15: Unit = makeUnit(
       minTempoPercent: 80,
       blocks: [
         text(
-          'Three longer pieces drawing on everything so far: both hands, accidentals, chords and a real phrase shape.'
+          'Play three 16-bar pieces. Look for changes of hand shape and two-note intervals before you start. Each successful round saves your place.'
         )
       ],
       exercise: { kind: 'sightRead', staffOnly: true, rounds: 3, generator: { bars: 16, timeSignature: [4, 4], tempoBpm: 72, keySignatureFifths: 0, pool: BOTH_C_POSITIONS, hand: 'both', durations: [0.5, 1, 2, 4], maxLeap: 3, restProbability: 0.05, maxChordSize: 3 } }

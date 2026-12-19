@@ -90,14 +90,14 @@ function mix(a, b, t) {
 
 const S = (n) => n * SS // design units (1024-space) -> supersampled pixels
 
-const BG_TOP = srgb('#0ea5e9')
-const BG_MID = srgb('#0369a1')
-const BG_BOTTOM = srgb('#082c45')
-const WHITE_KEY = srgb('#eef3f9')
-const WHITE_KEY_SHADE = srgb('#c9d6e4')
-const BLACK_KEY = srgb('#0a1520')
-const NOTE_RIGHT = srgb('#38bdf8')
-const NOTE_LEFT = srgb('#a78bfa')
+const BG_TOP = srgb('#363636')
+const BG_MID = srgb('#1a1a1a')
+const BG_BOTTOM = srgb('#050505')
+const WHITE_KEY = srgb('#fafafa')
+const WHITE_KEY_SHADE = srgb('#cccccc')
+const BLACK_KEY = srgb('#0a0a0a')
+const NOTE_RIGHT = srgb('#ffffff')
+const NOTE_LEFT = srgb('#aaaaaa')
 
 const RADIUS = S(228)
 
