@@ -6,6 +6,16 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Build all installers or retry a single platform
+        type: choice
+        default: all
+        options: [all, macos-latest, windows-latest, ubuntu-latest]
+      release_tag:
+        description: Existing version tag to rebuild (leave empty for the selected ref)
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -17,9 +27,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: >-
+          ${{ fromJSON(inputs.platform && inputs.platform != 'all'
+            && format('["{0}"]', inputs.platform)
+            || '["macos-latest","windows-latest","ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -55,6 +70,15 @@ jobs:
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+
+          # Missing GitHub secrets become empty strings. electron-builder
+          # treats an empty CSC_LINK as a path to the working directory.
+          if [[ "$RUNNER_OS" != "macOS" || -z "${CSC_LINK:-}" ]]; then
+            unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+          fi
+          if [[ "$RUNNER_OS" != "Windows" || -z "${WIN_CSC_LINK:-}" ]]; then
+            unset WIN_CSC_LINK WIN_CSC_KEY_PASSWORD
+          fi
 
           if [[ "$RUNNER_OS" == "macOS" && -n "${CSC_LINK:-}" ]]; then
             echo "macOS: signing with Developer ID and notarizing"
