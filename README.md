@@ -49,9 +49,8 @@ See the [UX and engineering audit](docs/audit/README.md) for comparisons, checks
 
 ## Install
 
-For this local version, use the app in Downloads or build from this checkout.
-Previously published versions are available from
-[Releases](https://github.com/madiers/piano-midi/releases).
+Download the installer for your platform from the
+[latest release](https://github.com/madiers/piano-midi/releases/latest).
 
 - **macOS** — open the `.dmg` and drag the app to Applications. The build is
   not code-signed or notarized, so macOS will refuse the first launch with
