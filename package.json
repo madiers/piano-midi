@@ -39,6 +39,7 @@
   },
   "devDependencies": {
     "@electron-toolkit/utils": "^4.0.0",
+    "@electron/notarize": "2.5.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tonejs/midi": "^2.0.28",
     "@types/node": "^22.20.2",
@@ -48,6 +49,7 @@
     "electron": "^44.13.3",
     "electron-builder": "^26.18.0",
     "electron-vite": "^5.0.0",
+    "js-yaml": "4.3.2",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
     "react": "^19.3.0",

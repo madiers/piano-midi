@@ -51,3 +51,6 @@ jobs:
         env:
           # Skip macOS signing and notarization on CI; these builds are unsigned.
           CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Check both Mac update archives and checksums
+        if: runner.os == 'macOS'
+        run: node scripts/verify-mac-release.mjs --archives-only

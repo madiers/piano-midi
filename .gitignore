@@ -45,6 +45,12 @@ lerna-debug.log*
 .env.*
 !.env.example
 *.p12
+*.pfx
+*.pem
+*.key
+*.p8
+*.cer
+*.certSigningRequest
 *.mobileprovision
 build/entitlements.local.plist
 

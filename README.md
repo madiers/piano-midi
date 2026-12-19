@@ -52,25 +52,11 @@ See the [UX and engineering audit](docs/audit/README.md) for comparisons, checks
 Download the installer for your platform from the
 [latest release](https://github.com/madiers/piano-midi/releases/latest).
 
-- **macOS** — open the `.dmg` and drag the app to Applications. The build is
-  not code-signed or notarized, so macOS will refuse the first launch with
-  *"Apple could not verify [it] is free of malware"*. That is Gatekeeper
-  reacting to the missing signature, not a damaged download.
-
-  On **macOS 15 Sequoia and later** (including 26), open it once via:
-
-  **System Settings → Privacy & Security**, scroll to Security, and click
-  **Open Anyway** next to the Piano MIDI message, then confirm.
-
-  Right-click → Open no longer works: Apple removed that bypass in macOS 15.
-  If you would rather do it from a terminal:
-
-  ```bash
-  xattr -dr com.apple.quarantine "/Applications/Piano MIDI.app"
-  ```
-
-  Either way you only do this once. It goes away entirely once the app is
-  signed — see [SIGNING.md](SIGNING.md) for how, and what it costs.
+- **macOS** — open the `.dmg` for your Mac (arm64 for Apple silicon or x64
+  for Intel) and drag Piano MIDI to Applications. Version 0.2.0 and earlier
+  are unsigned and may trigger a Gatekeeper warning. For a verified build,
+  use a newer release signed with Developer ID and notarized by Apple when
+  available.
 - **Windows** — run the installer. It is a normal multi-page wizard and lets
   you choose the install location. SmartScreen may warn that the publisher is
   unknown; choose **More info → Run anyway**.
@@ -186,16 +172,10 @@ the beat.
 
 ## Updates
 
-The app checks GitHub Releases on startup and can update itself on Windows and
-Linux. On macOS it cannot: Squirrel.Mac validates the code signature of the
-replacement app, and these builds are unsigned. There, the app tells you a new
-version exists and links to the download instead of failing silently.
-
-Making this go away is purely a credentials job — no code changes. Add the
-signing secrets to the repo and the release workflow signs, notarizes and
-enables macOS auto-update on its own. macOS needs an Apple Developer account
-($99/year); Windows can be free via SignPath Foundation for open-source
-projects. Step-by-step in **[SIGNING.md](SIGNING.md)**.
+The app checks GitHub Releases on startup. Windows, Linux AppImage and
+signed Mac builds support in-app updates. Older unsigned Mac builds link to
+the download page. Install the first signed version manually to switch to
+in-app updates. See [release signing](SIGNING.md) for maintainer instructions.
 
 ## Credits
 

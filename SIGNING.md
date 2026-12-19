@@ -1,99 +1,73 @@
-# Making the app "proper" — code signing
+# Release signing
 
-> **Written for:** whoever maintains this repo — practical steps, not background reading.
+## macOS
 
-Today's builds are unsigned. That is why macOS says *"Apple could not verify
-'Piano MIDI' is free of malware"* and Windows shows a SmartScreen warning. The
-warning is about **provenance, not content**: macOS is saying it cannot tell who
-built this or prove it hasn't been altered since — not that it found anything.
+Version 0.2.0 and earlier are unsigned. New Mac releases require a
+[Developer ID Application certificate](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/)
+for distribution outside the Mac App Store. This covers Piano MIDI and its
+DMGs. Developer ID Installer is for installer packages (`.pkg`).
 
-Nothing in the code needs to change to fix it. The build already reads signing
-credentials from CI secrets and turns everything on the moment they exist.
+### One-time setup on a Mac
 
----
+Use a trusted checkout of this repository and GitHub CLI authenticated as a
+repository administrator. The GitHub Actions environment
+[`macos-signing`](https://github.com/madiers/piano-midi/settings/environments)
+must allow only the `main` branch and `v*` tags. Protect write access to the
+repo and release tags. Anyone who can change the workflow on an allowed ref
+can potentially use the signing credentials.
 
-## What signing actually buys
+1. Open `scripts/setup-mac-signing.command` in Finder or run it in Terminal.
+   Choose **1** to generate a dedicated encrypted key. Save the passphrase.
+   The key stays in `~/Library/Application Support/Piano MIDI Signing/`.
+   Keep a secure backup of it and the certificate.
+2. As the Apple Developer Account Holder, choose **Developer ID Application**
+   in [Certificates](https://developer.apple.com/account/resources/certificates/add).
+   Upload only `~/Downloads/Piano MIDI.certSigningRequest`, then download
+   the resulting `.cer`. Run the helper again and select that certificate.
+   If you already have a password-protected Developer ID Application `.p12`
+   export including its private key, use option **2** on the first run instead.
+3. Create an [app-specific password](https://support.apple.com/en-us/102654)
+   for Piano MIDI at [Apple Account](https://account.apple.com/) under
+   **Sign-In and Security**. Enter the account email and app-specific password
+   in the local Terminal prompts. Keep all passwords and private keys out of
+   issues, chat, Git and workflow inputs.
+4. The helper checks the certificate, reads its team ID, stores the five
+   environment secrets below through GitHub CLI and starts **macos-check**.
+   Confirm that [Release](https://github.com/madiers/piano-midi/actions/workflows/release.yml)
+   passes before tagging a release. This check submits builds to Apple and
+   publishes no installers. GitHub Actions logs are public.
 
-| | Unsigned (today) | Signed + notarized |
-|---|---|---|
-| macOS first launch | Gatekeeper blocks; user clicks through System Settings | Opens normally |
-| macOS auto-update | ❌ Impossible — Squirrel.Mac validates the signature | ✅ Silent background updates |
-| Windows install | SmartScreen "unknown publisher" | Clean |
-| Windows auto-update | ✅ Already works | ✅ Works |
-| Linux | ✅ Already fine | ✅ Fine |
-
-The macOS auto-update row is the real prize. It is not a policy choice — an
-unsigned mac app *cannot* replace itself, because Squirrel.Mac refuses to swap
-in a build whose signature is missing or doesn't match.
-
----
-
-## macOS — Apple Developer Program
-
-**Cost:** $99/year. **Lead time: start early.** Enrolment is not instant — it
-routinely takes days and can stall on identity verification. Enrol before doing
-any of the CI work.
-
-### 1. Enrol
-<https://developer.apple.com/programs/enroll/> — as an Individual unless you
-want the company name shown, which needs a D-U-N-S number and takes longer.
-
-### 2. Create a **Developer ID Application** certificate
-
-This is the one for apps distributed outside the App Store. Not "Apple
-Development" (that is for local testing — if you have Xcode installed you
-probably already have one, and it will **not** work here), and not "Apple
-Distribution" (App Store).
-
-In Xcode: *Settings → Accounts → Manage Certificates → + → Developer ID
-Application*. Then export it from Keychain Access as a `.p12` with a password.
-
-### 3. Create an app-specific password for notarization
-
-<https://appleid.apple.com> → Sign-In and Security → App-Specific Passwords.
-Notarization will not accept your normal Apple ID password.
-
-### 4. Add four GitHub secrets
-
-*Settings → Secrets and variables → Actions*:
-
-| Secret | Value |
+| Environment secret | Value |
 |---|---|
-| `MAC_CSC_LINK` | the `.p12`, base64-encoded: `base64 -i cert.p12 \| pbcopy` |
-| `MAC_CSC_KEY_PASSWORD` | the password you set when exporting the `.p12` |
-| `APPLE_ID` | your Apple ID email |
-| `APPLE_APP_SPECIFIC_PASSWORD` | from step 3 |
-| `APPLE_TEAM_ID` | 10 characters, from <https://developer.apple.com/account> → Membership |
+| `MAC_CSC_LINK` | Base64 of the encrypted PKCS#12 signing identity |
+| `MAC_CSC_KEY_PASSWORD` | Password for the PKCS#12 bundle |
+| `APPLE_ID` | Apple Account email used for notarization |
+| `APPLE_APP_SPECIFIC_PASSWORD` | Dedicated app-specific password |
+| `APPLE_TEAM_ID` | Ten-character team ID from the certificate |
 
-That is the whole job. The release workflow detects `MAC_CSC_LINK`, signs,
-notarizes, staples, and sets `PIANO_MIDI_MAC_SIGNED=1` so the app enables
-in-place updates on macOS.
+Rerun the helper to replace credentials when the certificate expires or the
+app-specific password is revoked. A manual check can be started at any time
+with `gh workflow run release.yml --ref main -f platform=macos-check`.
 
-### 5. Tag a release and check it
+### Releasing
 
-```bash
-npm version patch && git push --follow-tags
-```
+Tag a commit on main with `vX.Y.Z` matching package.json. For example, run
+`npm version patch && git push origin main --follow-tags` on a clean main.
+The Mac job builds arm64 and x64 installers. It signs the apps with the
+hardened runtime, notarizes and staples them, then signs, notarizes and
+staples the DMGs. It verifies the Apple team, signatures, stapled tickets,
+Gatekeeper assessments and the update ZIPs before uploading. Missing secrets
+or failed verification stop Mac publication. Windows and Linux run separately.
 
-Download the DMG on a Mac that has never seen the app and confirm it opens with
-no warning. Then verify properly:
+Only ZIPs are in `latest-mac.yml` because attaching tickets changes DMG
+checksums. Unsigned Mac installs need one manual upgrade. Subsequent signed
+builds enable updates via `PIANO_MIDI_MAC_SIGNED=1` at build time.
 
-```bash
-spctl -a -vv "/Applications/Piano MIDI.app"     # expect: accepted, source=Notarized Developer ID
-codesign -dv --verbose=4 "/Applications/Piano MIDI.app"
-xcrun stapler validate "/Applications/Piano MIDI.app"
-```
-
-### Entitlements are already set
-
-`build/entitlements.mac.plist` carries the JIT and unsigned-memory entitlements
-Chromium needs under the hardened runtime. CoreMIDI input needs **no**
-entitlement. If pitch detection through the microphone is ever added, that needs
-`com.apple.security.device.audio-input` plus an `NSMicrophoneUsageDescription`
-string — add both *before* the first notarization attempt, because notarization
-failures are slow to diagnose.
-
----
+If a Mac job fails, correct the credentials or Apple service issue, then run
+`gh workflow run release.yml --ref main -f platform=macos-latest -f release_tag=vX.Y.Z`
+with the actual release tag. Retry only tags containing the signing workflow.
+Ordinary CI builds unsigned installers and checks the update archives without
+access to Apple credentials.
 
 ## Windows — free, if the project stays open source
 
@@ -122,32 +96,3 @@ workflow picks them up with no other change.
 > Windows auto-update already works unsigned, because electron-updater skips the
 > Authenticode check when no `publisherName` is set. That is current behaviour
 > rather than a guarantee — if it ever fails closed, signing becomes mandatory.
-
----
-
-## Until then
-
-Nothing is broken; the first launch just needs one extra click.
-
-**macOS 15 and later, including 26:**
-
-1. Double-click the app. You get *"Apple could not verify…"*. Click **Done** —
-   **not** *Move to Trash*.
-2. Open **System Settings → Privacy & Security**, scroll to the **Security**
-   section. A line about Piano MIDI being blocked appears, with **Open Anyway**.
-3. Click it, confirm, and authenticate.
-
-Only needed once per installed version.
-
-> The old **Control-click → Open** trick no longer works. Apple removed that
-> bypass in macOS 15 Sequoia, so any guide still recommending it is out of date.
-
-Or, from a terminal:
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/Piano MIDI.app"
-```
-
-That strips the flag the browser attached on download, which is what Gatekeeper
-keys off. Understand what you are doing before running it on software you did
-not build yourself.

@@ -32,6 +32,7 @@ extraResources:
 
 # ---------------------------------------------------------------- macOS
 mac:
+  artifactName: Piano-MIDI-${version}-${arch}-mac.${ext}
   category: public.app-category.music
   target:
     # zip is REQUIRED alongside dmg — electron-updater's macOS path updates from zip.
@@ -50,8 +51,10 @@ mac:
     LSMinimumSystemVersion: '11.0'
 
 dmg:
+  # Stapling changes the DMG after packaging. Only ZIPs belong in the update feed.
+  writeUpdateInfo: false
   title: ${productName} ${version}
-  artifactName: ${productName}-${version}-${arch}.${ext}
+  artifactName: Piano-MIDI-${version}-${arch}.${ext}
   contents:
     - x: 140
       y: 200
